@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>M3E Harmonic Visualizer v2.1</title>
+    <title>Harmonic Visualizer v2.2</title>
     
     <!-- PWA & Mobile Meta Tags -->
     <meta name="theme-color" content="#141218">
@@ -61,7 +61,8 @@
     <style>
         * { 
             box-sizing: border-box; 
-            -webkit-tap-highlight-color: transparent; 
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
         }
         html, body {
             margin: 0;
@@ -73,6 +74,7 @@
             color: #E6E1E5;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-touch-callout: none;
             overflow: hidden;
             touch-action: none;
         }
@@ -81,7 +83,7 @@
             font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
         }
 
-        /* M3E Wavy Slider Styling */
+        /* M3E Wavy Slider Styling - Tanpa kotak transparan pada thumb */
         .wavy-slider-wrapper {
             position: relative;
             width: 100%;
@@ -104,27 +106,46 @@
             appearance: none;
             width: 100%;
             height: 24px;
-            background: transparent;
-            outline: none;
+            background: transparent !important;
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
             position: relative;
             z-index: 2;
             cursor: pointer;
             margin: 0;
+            padding: 0;
         }
         
+        .m3e-wavy-input::-webkit-slider-runnable-track {
+            -webkit-appearance: none;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+
         .m3e-wavy-input::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
             width: 24px;
             height: 24px;
-            background: transparent;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            opacity: 0;
             cursor: pointer;
+        }
+        .m3e-wavy-input::-moz-range-track {
+            background: transparent !important;
+            border: none !important;
         }
         .m3e-wavy-input::-moz-range-thumb {
             width: 24px;
             height: 24px;
-            background: transparent;
-            border: none;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            opacity: 0;
             cursor: pointer;
         }
 
@@ -152,36 +173,40 @@
             height: 100%;
             cursor: crosshair;
             touch-action: none;
+            -webkit-touch-callout: none;
         }
 
-        /* Landscape Optimization */
-        @media (orientation: landscape) and (max-height: 540px) {
-            #appMainContainer {
+        /* Landscape Optimization (Tanpa Full View agar rapi & tidak bertumpuk) */
+        @media (orientation: landscape) and (max-height: 560px) {
+            body:not(.is-fullscreen) #appMainContainer {
                 padding: 6px 10px;
                 gap: 6px;
             }
-            #mainHeader {
+            body:not(.is-fullscreen) #mainHeader {
                 padding: 4px 12px;
                 border-radius: 16px;
             }
-            #controlPanel {
-                padding: 6px 10px;
+            body:not(.is-fullscreen) #controlPanel {
+                padding: 6px 8px;
                 border-radius: 16px;
+                max-height: 112px;
+                overflow-y: auto;
             }
-            #controlGrid {
-                grid-template-columns: repeat(6, minmax(0, 1fr));
-                gap: 6px;
+            body:not(.is-fullscreen) #controlGrid {
+                grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+                gap: 6px !important;
             }
-            .slider-card {
+            body:not(.is-fullscreen) .slider-card {
                 padding: 4px 8px !important;
                 border-radius: 12px !important;
-                gap: 2px !important;
+                gap: 1px !important;
             }
-            .wavy-slider-wrapper, .m3e-wavy-input {
+            body:not(.is-fullscreen) .wavy-slider-wrapper,
+            body:not(.is-fullscreen) .m3e-wavy-input {
                 height: 18px;
             }
-            #canvasSection {
-                border-radius: 18px;
+            body:not(.is-fullscreen) #canvasSection {
+                border-radius: 16px;
             }
         }
 
@@ -196,116 +221,129 @@
         body.is-fullscreen #canvasSection {
             border-radius: 0 !important;
             border: none !important;
+            width: 100vw !important;
+            height: 100dvh !important;
         }
         body.is-fullscreen #canvasAxisLabels {
             display: none !important;
         }
 
-        /* Slide-over Control Panel in Fullscreen */
+        /* Slide-over Control Panel in Fullscreen (Portrait & Landscape) */
         body.is-fullscreen #controlPanel {
             position: fixed;
             top: 10px;
             bottom: 10px;
             right: 10px;
-            width: min(330px, 86vw);
-            z-index: 50;
-            transform: translateX(calc(100% + 24px));
-            transition: transform 0.35s cubic-bezier(0.2, 0, 0, 1);
-            background-color: rgba(33, 31, 38, 0.94);
+            width: min(330px, 84vw);
+            max-height: none !important;
+            z-index: 60;
+            transform: translateX(calc(100% + 28px));
+            transition: transform 0.32s cubic-bezier(0.2, 0, 0, 1);
+            background-color: rgba(33, 31, 38, 0.95);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             border: 1px solid rgba(208, 188, 255, 0.25);
-            box-shadow: -8px 0 32px rgba(0, 0, 0, 0.65);
+            box-shadow: -8px 0 32px rgba(0, 0, 0, 0.7);
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            justify-content: flex-start;
             overflow-y: auto;
             padding: 14px;
             border-radius: 24px;
+            pointer-events: auto;
         }
         body.is-fullscreen.drawer-open #controlPanel {
             transform: translateX(0);
         }
         body.is-fullscreen #controlGrid {
-            grid-template-columns: 1fr !important;
-            gap: 10px !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
         }
     </style>
 </head>
-<body id="appMainContainer" class="selection:bg-m3-primary selection:text-m3-onPrimary flex flex-col h-[100dvh] p-2 sm:p-3.5 gap-2 sm:gap-3 transition-all duration-300">
+<body id="appMainContainer" class="selection:bg-m3-primary selection:text-m3-onPrimary flex flex-col h-[100dvh] p-2 sm:p-4 gap-2 sm:gap-3">
 
-    <!-- HEADER (Compact for Mobile Portrait & Landscape) -->
-    <header id="mainHeader" class="bg-m3-surface rounded-[20px] sm:rounded-[26px] px-3 py-2 sm:px-5 sm:py-3 flex justify-between items-center gap-1.5 shrink-0 shadow-sm">
-        <div class="flex items-center gap-2 sm:gap-3">
+    <!-- HEADER -->
+    <header id="mainHeader" class="bg-m3-surface rounded-[20px] sm:rounded-[28px] px-3 py-2 sm:px-5 sm:py-2.5 flex justify-between items-center gap-2 shrink-0 shadow-sm">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
             <div class="w-8 h-8 sm:w-10 sm:h-10 bg-m3-primaryContainer text-m3-onPrimaryContainer rounded-[12px] sm:rounded-[16px] flex items-center justify-center shrink-0">
-                <span class="material-symbols-rounded text-lg sm:text-2xl">graphic_eq</span>
+                <span class="material-symbols-rounded text-lg sm:text-xl">graphic_eq</span>
             </div>
-            <div>
-                <h1 class="font-display text-xs sm:text-lg font-medium tracking-tight text-m3-primary leading-tight">Harmonic Engine</h1>
-                <p class="text-[10px] font-medium text-m3-outline hidden md:block">v2.1 Expressive Studio</p>
+            <div class="truncate">
+                <h1 class="font-display text-sm sm:text-lg font-medium tracking-tight text-m3-primary leading-tight truncate">Harmonic Engine</h1>
+                <p class="text-[10px] font-medium text-m3-outline hidden sm:block">M3 Expressive v2.2</p>
             </div>
         </div>
 
-        <div class="flex items-center gap-1 sm:gap-2 flex-wrap justify-end">
-            <!-- Information Chips Header -->
-            <div class="flex items-center gap-1 bg-m3-surfaceHighest px-2 py-1 rounded-xl text-[10px] sm:text-xs font-medium text-m3-primary">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <!-- Note & Freq Chip -->
+            <div class="flex items-center gap-1 bg-m3-surfaceHighest px-2 py-1 rounded-xl text-[11px] sm:text-xs font-medium text-m3-primary">
                 <span id="noteDisplay">C3</span>
                 <span class="text-m3-outline">•</span>
                 <span id="freqDisplay">130 Hz</span>
             </div>
 
-            <!-- Toggle Tuts Piano Transparan -->
-            <button id="keysToggleBtn" title="Tampilkan/Sembunyikan Tuts Nada" class="m3-state-layer flex items-center justify-center gap-1 bg-m3-surfaceHigh text-m3-secondary px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full font-medium text-xs border border-m3-outlineVariant/40 transition-colors">
-                <span class="material-symbols-rounded text-[18px]" id="keysIcon">piano</span>
-                <span class="hidden md:inline" id="keysText">Tuts: Off</span>
+            <!-- Piano Keys Toggle -->
+            <button id="keysToggleBtn" class="m3-state-layer flex items-center justify-center gap-1 bg-m3-surfaceHigh text-m3-secondary px-2.5 py-1.5 rounded-full font-medium text-[11px] sm:text-xs border border-m3-outlineVariant/30" title="Tuts Putih Transparan">
+                <span class="material-symbols-rounded text-[16px]">piano</span>
+                <span id="keysText" class="hidden md:inline">Tuts: Off</span>
             </button>
 
-            <!-- Toggle Metronome On/Off -->
-            <button id="metroHeaderBtn" title="Nyalakan/Matikan Metronome" class="m3-state-layer flex items-center justify-center gap-1 bg-m3-surfaceHigh text-m3-secondary px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full font-medium text-xs border border-m3-outlineVariant/40 transition-colors">
-                <span class="material-symbols-rounded text-[18px]" id="metroHeaderIcon">timer</span>
-                <span class="hidden md:inline" id="metroHeaderText">Metro: Off</span>
+            <!-- Metronome Toggle -->
+            <button id="metroHeaderBtn" class="m3-state-layer flex items-center justify-center gap-1 bg-m3-surfaceHigh text-m3-secondary px-2.5 py-1.5 rounded-full font-medium text-[11px] sm:text-xs border border-m3-outlineVariant/30" title="Metronome">
+                <span class="material-symbols-rounded text-[16px]">timer</span>
+                <span id="metroHeaderText" class="hidden md:inline">Metro: Off</span>
             </button>
 
-            <!-- Looper Button -->
-            <button id="looperBtn" title="Rekam & Putar Ulang Loop" class="m3-state-layer flex items-center justify-center gap-1 bg-m3-surfaceHigh text-m3-secondary px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full font-medium text-xs border border-m3-outlineVariant/40 transition-colors">
-                <span class="material-symbols-rounded text-[18px]" id="looperIcon">loop</span>
-                <span class="hidden md:inline" id="looperText">Loop</span>
+            <!-- Looper Toggle -->
+            <button id="looperBtn" class="m3-state-layer flex items-center justify-center gap-1 bg-m3-surfaceHigh text-m3-secondary px-2.5 py-1.5 rounded-full font-medium text-[11px] sm:text-xs border border-m3-outlineVariant/30" title="Looper">
+                <span class="material-symbols-rounded text-[16px]" id="looperIcon">loop</span>
+                <span id="looperText" class="hidden md:inline">Loop</span>
             </button>
 
-            <!-- Record Button -->
-            <button id="powerBtn" class="m3-state-layer flex items-center justify-center gap-1 bg-m3-primary text-m3-onPrimary px-3 py-1.5 sm:px-5 sm:py-2 rounded-full font-medium text-[11px] sm:text-xs shadow-md">
+            <!-- Record MP3 -->
+            <button id="recordBtn" class="m3-state-layer hidden items-center justify-center gap-1 bg-m3-error text-m3-onError px-2.5 py-1.5 rounded-full font-medium text-[11px] sm:text-xs shadow-sm">
+                <span class="material-symbols-rounded text-[16px]" id="recordIcon">mic</span>
+                <span id="recordText" class="hidden sm:inline">Rekam</span>
+            </button>
+            
+            <!-- Main Audio Power Button -->
+            <button id="powerBtn" class="m3-state-layer flex items-center justify-center gap-1 bg-m3-primary text-m3-onPrimary px-3.5 py-1.5 sm:px-5 sm:py-2 rounded-full font-medium text-xs sm:text-sm shadow-md">
                 <span class="material-symbols-rounded text-base sm:text-lg" id="powerIcon">play_arrow</span>
                 <span id="powerText">Mulai</span>
             </button>
         </div>
     </header>
 
-    <!-- CONTROL PANEL (6 Sliders: Responsive Portrait, Landscape & Fullscreen Drawer) -->
+    <!-- CONTROL PANEL (Also doubles as slide-over drawer in Fullscreen) -->
     <div id="controlPanel" class="bg-m3-surface rounded-[20px] sm:rounded-[26px] p-2.5 sm:p-3.5 shrink-0 shadow-sm">
         
-        <!-- Drawer Header (Hanya muncul saat Drawer dibuka di Fullscreen) -->
+        <!-- Drawer Header (Hanya muncul saat Full View) -->
         <div id="drawerHeader" class="hidden justify-between items-center pb-2.5 mb-2.5 border-b border-m3-outlineVariant/30">
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-2">
                 <span class="material-symbols-rounded text-m3-primary text-lg">tune</span>
-                <span class="font-display font-medium text-xs text-m3-primary">Studio Kontrol</span>
+                <span class="font-display font-medium text-xs text-m3-primary">Kontrol Cepat</span>
             </div>
             <div class="flex items-center gap-1.5">
                 <button id="drawerKeysBtn" class="bg-m3-surfaceHighest text-m3-secondary px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1">
                     <span class="material-symbols-rounded text-sm">piano</span>
                     <span>Tuts</span>
                 </button>
-                <button id="drawerLooperBtn" class="bg-m3-surfaceHighest text-m3-secondary px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1">
-                    <span class="material-symbols-rounded text-sm" id="drawerLooperIcon">repeat</span>
-                    <span id="drawerLooperText">Loop</span>
+                <button id="drawerMetroBtn" class="bg-m3-surfaceHighest text-m3-secondary px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1">
+                    <span class="material-symbols-rounded text-sm">timer</span>
+                    <span>Metro</span>
                 </button>
-                <button id="exitFullscreenBtn" class="bg-m3-error/20 text-m3-error px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1">
+                <button id="drawerLooperBtn" class="bg-m3-surfaceHighest text-m3-secondary px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1">
+                    <span class="material-symbols-rounded text-sm">loop</span>
+                    <span>Loop</span>
+                </button>
+                <button id="exitFullscreenBtn" class="bg-m3-error text-m3-onError px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1">
                     <span class="material-symbols-rounded text-sm">fullscreen_exit</span>
-                    <span>Keluar</span>
                 </button>
             </div>
         </div>
 
-        <div id="controlGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+        <div id="controlGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
             
             <!-- Slider 1: Instrument -->
             <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
@@ -356,10 +394,10 @@
             </div>
 
             <!-- Slider 5: Zoom Oktaf -->
-            <div class="bg-m3-surfaceHigh px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl flex flex-col gap-1">
-                <div class="flex justify-between items-center text-xs font-medium text-m3-onSurface px-0.5">
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
                     <span class="text-m3-secondary">Zoom Oktaf</span>
-                    <span id="octaveZoomDisplay" class="text-m3-primary font-bold tracking-wide">2 Oktaf</span>
+                    <span id="octaveZoomDisplay" class="text-m3-primary font-bold">2 Oktaf</span>
                 </div>
                 <div class="wavy-slider-wrapper">
                     <canvas class="wavy-canvas" id="wavy-octaveZoomSlider"></canvas>
@@ -367,16 +405,23 @@
                 </div>
             </div>
 
-            <!-- Slider 6: Metronome BPM + Tombol On/Off -->
-            <div class="bg-m3-surfaceHigh px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl flex flex-col gap-1">
-                <div class="flex justify-between items-center text-xs font-medium text-m3-onSurface px-0.5">
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-m3-secondary">Metronome</span>
-                        <button id="metroToggleBtn" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-m3-surfaceHighest text-m3-outline border border-m3-outlineVariant/40 transition-colors">
-                            OFF
-                        </button>
-                    </div>
-                    <span id="bpmDisplay" class="text-m3-tertiary font-bold tracking-wide">120 BPM</span>
+            <!-- Slider 6: Transpose Oktaf (+ dan -) -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">Transpose</span>
+                    <span id="transposeDisplay" class="text-m3-primary font-bold">0 Oct</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-transposeSlider"></canvas>
+                    <input type="range" id="transposeSlider" min="-2" max="2" value="0" class="m3e-wavy-input" data-color="#D0BCFF">
+                </div>
+            </div>
+
+            <!-- Slider 7: Metronome BPM (Tanpa tombol On/Off di box panel) -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">Metronome</span>
+                    <span id="bpmDisplay" class="text-m3-tertiary font-bold">120 BPM</span>
                 </div>
                 <div class="wavy-slider-wrapper">
                     <canvas class="wavy-canvas" id="wavy-bpmSlider"></canvas>
@@ -384,11 +429,47 @@
                 </div>
             </div>
 
+            <!-- Slider 8: EQ Low -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">EQ Low</span>
+                    <span id="eqLowDisplay" class="text-m3-primary font-bold">0 dB</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-eqLowSlider"></canvas>
+                    <input type="range" id="eqLowSlider" min="-12" max="12" value="0" class="m3e-wavy-input" data-color="#D0BCFF">
+                </div>
+            </div>
+
+            <!-- Slider 9: EQ Mid -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">EQ Mid</span>
+                    <span id="eqMidDisplay" class="text-m3-tertiary font-bold">0 dB</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-eqMidSlider"></canvas>
+                    <input type="range" id="eqMidSlider" min="-12" max="12" value="0" class="m3e-wavy-input" data-color="#EFB8C8">
+                </div>
+            </div>
+
+            <!-- Slider 10: EQ High -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">EQ High</span>
+                    <span id="eqHighDisplay" class="text-m3-primary font-bold">0 dB</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-eqHighSlider"></canvas>
+                    <input type="range" id="eqHighSlider" min="-12" max="12" value="0" class="m3e-wavy-input" data-color="#D0BCFF">
+                </div>
+            </div>
+
         </div>
 
         <!-- Hint di dalam drawer fullscreen -->
         <div id="drawerFooterHint" class="hidden pt-2.5 mt-2.5 border-t border-m3-outlineVariant/30 text-[10px] text-m3-outline text-center">
-            Geser ke kanan untuk menutup menu
+            Geser ke kanan untuk menutup menu • Pinch-in di kanvas untuk keluar Full View
         </div>
     </div>
 
@@ -401,7 +482,7 @@
                     <span class="material-symbols-rounded text-2xl text-m3-primary animate-bounce">touch_app</span>
                     <p class="font-display font-medium text-m3-onSurface text-xs sm:text-sm">Sentuh Kanvas Untuk Memainkan Suara</p>
                 </div>
-                <p class="text-[10px] text-m3-outline">Pinch-out untuk Full View • Swipe dari kanan atas kanvas untuk menu</p>
+                <p class="text-[10px] text-m3-outline">Pinch-out Full View • Pinch-in Keluar • Swipe kanan atas untuk menu</p>
             </div>
         </div>
 
@@ -416,7 +497,7 @@
     </section>
 
     <!-- Backdrop saat Drawer Fullscreen Terbuka -->
-    <div id="drawerBackdrop" class="hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] z-40 transition-opacity"></div>
+    <div id="drawerBackdrop" class="hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] z-50 transition-opacity"></div>
 
     <!-- MAIN ENGINE SCRIPT -->
     <script>
@@ -453,18 +534,20 @@
         const instruments = ['Biola Gesek', 'Kalimba', 'Saxophone'];
 
         // --- States ---
-        let isRunning = false, isPointerActive = false;
-        let pointerX = 0, pointerY = 0;
-        let touchStartY = null;
-        let verticalSlideEnergy = 0; // Energi partikel RGB saat tuts di-slide ke atas/bawah
+        let isRunning = false;
         let currentBaseKeyIndex = 0, currentRootMidi = 60, currentChordIndex = 0, currentScaleIndex = 0;
         let octaveCount = 2;
-        let availableMidiNotes = [], primaryFreq = 130, yExpression = 0.5;
-        let currentInstrumentIndex = 0, lastRootMidi = -1, lastInstrumentIndex = -1;
+        let octaveTranspose = 0;
+        let eqLowGain = 0, eqMidGain = 0, eqHighGain = 0;
+        let availableMidiNotes = [], primaryFreq = 130;
+        let currentInstrumentIndex = 0;
 
-        // --- v2.1 States: Piano Keys, Fullscreen, Metronome, Looper ---
+        // Multi-Touch Voice Registry: Map<touchId, { keyIdx, rootMidi, yExpr, x, y, lastY, slideEnergy, voices }>
+        const activeTouches = new Map();
+        const MAX_POLY_VOICES = 5;
+
+        // --- v2.2 States: Piano Keys, Fullscreen, Metronome, Looper ---
         let showPianoKeys = false;
-        let activeKeyIndex = -1;
         let keyGlowAlphas = [];
         let isFullscreen = false;
         let isDrawerOpen = false;
@@ -484,38 +567,40 @@
         let loopPlaybackStartTime = 0;
         let lastLoopEventIndex = -1;
 
-        // --- Audio Context & Recording ---
-        let audioCtx = null, masterGain = null, activeVoices = [];
+        // --- Audio Context, EQ & Recording ---
+        let audioCtx = null, masterGain = null;
+        let eqLowFilter = null, eqMidFilter = null, eqHighFilter = null;
         let mediaRecorder = null, audioChunks = [], isRecording = false, streamDestination = null;
 
         function generateScaleNotes() {
             availableMidiNotes = [];
             const scale = musicalScales[currentScaleIndex].intervals;
-            const startMidi = 48 + currentBaseKeyIndex; 
+            const startMidi = 48 + currentBaseKeyIndex + (octaveTranspose * 12);
             const octaveSpan = octaveCount * 12;
             for (let i = startMidi; i <= startMidi + octaveSpan; i++) {
-                if (scale.includes((i - startMidi) % 12)) availableMidiNotes.push(i);
+                if (scale.includes(((i - startMidi) % 12 + 12) % 12)) availableMidiNotes.push(i);
             }
             keyGlowAlphas = new Array(availableMidiNotes.length).fill(0);
 
             const keyName = noteNames[currentBaseKeyIndex];
-            const endOctave = 3 + octaveCount;
+            const startOct = 3 + octaveTranspose;
+            const endOct = startOct + octaveCount;
             const l = document.getElementById('xAxisLeftLabel');
             const r = document.getElementById('xAxisRightLabel');
             if (l && r) { 
-                l.innerText = `Rendah (${keyName}3)`; 
-                r.innerText = `Tinggi (${keyName}${endOctave})`; 
+                l.innerText = `Rendah (${keyName}${startOct})`; 
+                r.innerText = `Tinggi (${keyName}${endOct})`; 
             }
         }
         generateScaleNotes();
 
         function getFreqFromMidi(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
-        function getNoteName(midi) { return `${noteNames[midi % 12]}${Math.floor(midi / 12) - 1}`; }
+        function getNoteName(midi) { return `${noteNames[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`; }
 
         // --- Toggle Tuts Putih Transparan ---
         function togglePianoKeys() {
             showPianoKeys = !showPianoKeys;
-            verticalSlideEnergy = 0; // Matikan partikel saat tuts baru dinyalakan
+            activeTouches.forEach(t => { t.slideEnergy = 0; });
             generateScaleNotes();
 
             const btn = document.getElementById('keysToggleBtn');
@@ -523,16 +608,16 @@
             const drawerBtn = document.getElementById('drawerKeysBtn');
 
             if (showPianoKeys) {
-                btn.classList.remove('bg-m3-surfaceHigh', 'text-m3-secondary');
-                btn.classList.add('bg-m3-primaryContainer', 'text-m3-onPrimaryContainer', 'border-m3-primary/50');
+                btn?.classList.remove('bg-m3-surfaceHigh', 'text-m3-secondary');
+                btn?.classList.add('bg-m3-primaryContainer', 'text-m3-onPrimaryContainer', 'border-m3-primary/50');
                 if (txt) txt.innerText = 'Tuts: On';
                 if (drawerBtn) {
                     drawerBtn.classList.remove('bg-m3-surfaceHighest', 'text-m3-secondary');
                     drawerBtn.classList.add('bg-m3-primary', 'text-m3-onPrimary');
                 }
             } else {
-                btn.classList.add('bg-m3-surfaceHigh', 'text-m3-secondary');
-                btn.classList.remove('bg-m3-primaryContainer', 'text-m3-onPrimaryContainer', 'border-m3-primary/50');
+                btn?.classList.add('bg-m3-surfaceHigh', 'text-m3-secondary');
+                btn?.classList.remove('bg-m3-primaryContainer', 'text-m3-onPrimaryContainer', 'border-m3-primary/50');
                 if (txt) txt.innerText = 'Tuts: Off';
                 if (drawerBtn) {
                     drawerBtn.classList.add('bg-m3-surfaceHighest', 'text-m3-secondary');
@@ -540,281 +625,225 @@
                 }
             }
         }
-        document.getElementById('keysToggleBtn').addEventListener('click', togglePianoKeys);
-        document.getElementById('drawerKeysBtn').addEventListener('click', togglePianoKeys);
+        document.getElementById('keysToggleBtn')?.addEventListener('click', togglePianoKeys);
+        document.getElementById('drawerKeysBtn')?.addEventListener('click', togglePianoKeys);
 
         // --- Metronome Engine ---
         function playMetronomeClick() {
-            if (!audioCtx) return;
+            if (!audioCtx || !isMetronomeOn) return;
             const now = audioCtx.currentTime;
             const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            
-            // Aksen pada ketukan pertama (4/4)
-            const isAccent = (metroBeatCount % 4 === 0);
+            const clickGain = audioCtx.createGain();
+            const isDownbeat = (metroBeatCount % 4 === 0);
+
             osc.type = 'triangle';
-            osc.frequency.setValueAtTime(isAccent ? 1050 : 780, now);
+            osc.frequency.setValueAtTime(isDownbeat ? 1100 : 800, now);
             osc.frequency.exponentialRampToValueAtTime(120, now + 0.045);
 
-            gain.gain.setValueAtTime(isAccent ? 0.35 : 0.2, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            clickGain.gain.setValueAtTime(isDownbeat ? 0.35 : 0.2, now);
+            clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
 
-            osc.connect(gain);
-            gain.connect(masterGain);
+            osc.connect(clickGain);
+            clickGain.connect(masterGain);
             osc.start(now);
             osc.stop(now + 0.055);
             metroBeatCount++;
         }
 
         function startMetronomeLoop() {
-            stopMetronomeLoop();
+            if (metronomeTimer) clearInterval(metronomeTimer);
             metroBeatCount = 0;
             playMetronomeClick();
             const intervalMs = (60 / metronomeBpm) * 1000;
             metronomeTimer = setInterval(playMetronomeClick, intervalMs);
         }
 
-        function stopMetronomeLoop() {
-            if (metronomeTimer) {
-                clearInterval(metronomeTimer);
-                metronomeTimer = null;
-            }
-        }
-
         function toggleMetronome() {
             ensureAudioReady();
             isMetronomeOn = !isMetronomeOn;
-
-            const cardBtn = document.getElementById('metroToggleBtn');
             const headerBtn = document.getElementById('metroHeaderBtn');
             const headerTxt = document.getElementById('metroHeaderText');
+            const drawerBtn = document.getElementById('drawerMetroBtn');
 
             if (isMetronomeOn) {
-                startMetronomeLoop();
-                if (cardBtn) {
-                    cardBtn.innerText = 'ON';
-                    cardBtn.classList.remove('bg-m3-surfaceHighest', 'text-m3-outline');
-                    cardBtn.classList.add('bg-m3-tertiary', 'text-m3-onTertiary');
-                }
-                if (headerBtn) {
-                    headerBtn.classList.remove('bg-m3-surfaceHigh', 'text-m3-secondary');
-                    headerBtn.classList.add('bg-m3-tertiaryContainer', 'text-m3-onTertiaryContainer', 'border-m3-tertiary/50');
-                }
+                headerBtn?.classList.remove('bg-m3-surfaceHigh', 'text-m3-secondary');
+                headerBtn?.classList.add('bg-m3-tertiaryContainer', 'text-m3-onTertiaryContainer');
                 if (headerTxt) headerTxt.innerText = 'Metro: On';
-            } else {
-                stopMetronomeLoop();
-                if (cardBtn) {
-                    cardBtn.innerText = 'OFF';
-                    cardBtn.classList.add('bg-m3-surfaceHighest', 'text-m3-outline');
-                    cardBtn.classList.remove('bg-m3-tertiary', 'text-m3-onTertiary');
-                }
-                if (headerBtn) {
-                    headerBtn.classList.add('bg-m3-surfaceHigh', 'text-m3-secondary');
-                    headerBtn.classList.remove('bg-m3-tertiaryContainer', 'text-m3-onTertiaryContainer', 'border-m3-tertiary/50');
-                }
-                if (headerTxt) headerTxt.innerText = 'Metro: Off';
-            }
-        }
-
-        document.getElementById('metroToggleBtn').addEventListener('click', toggleMetronome);
-        document.getElementById('metroHeaderBtn').addEventListener('click', toggleMetronome);
-
-        document.getElementById('bpmSlider').addEventListener('input', e => {
-            metronomeBpm = parseInt(e.target.value);
-            document.getElementById('bpmDisplay').innerText = `${metronomeBpm} BPM`;
-            if (isMetronomeOn) {
+                drawerBtn?.classList.add('bg-m3-tertiary', 'text-m3-onTertiary');
                 startMetronomeLoop();
-            }
-        });
-
-        // --- M3E WAVY SLIDER ENGINE (Dengan Dots Indikator Slider yang Jelas) ---
-        const wavySliders = [];
-
-        class WavySliderController {
-            constructor(inputEl) {
-                this.input = inputEl;
-                this.canvas = document.getElementById(`wavy-${inputEl.id}`);
-                this.ctx = this.canvas.getContext('2d');
-                this.activeColor = inputEl.dataset.color || '#D0BCFF';
-                this.trackColor = 'rgba(204, 194, 220, 0.24)';
-                this.phase = 0;
-                this.isDragging = false;
-                this.waveAmplitude = 2.8;
-                this.targetAmplitude = 2.8;
-
-                this.bindEvents();
-                this.resize();
-            }
-
-            resize() {
-                const rect = this.canvas.parentElement.getBoundingClientRect();
-                if (rect.width === 0) return;
-                const dpr = window.devicePixelRatio || 1;
-                this.canvas.width = rect.width * dpr;
-                this.canvas.height = rect.height * dpr;
-                this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                this.width = rect.width;
-                this.height = rect.height;
-            }
-
-            bindEvents() {
-                const startDrag = () => {
-                    this.isDragging = true;
-                    this.targetAmplitude = 4.2;
-                };
-                const endDrag = () => {
-                    this.isDragging = false;
-                    this.targetAmplitude = 2.8;
-                };
-
-                this.input.addEventListener('pointerdown', startDrag);
-                this.input.addEventListener('touchstart', startDrag, { passive: true });
-                window.addEventListener('pointerup', endDrag);
-                window.addEventListener('touchend', endDrag);
-                this.input.addEventListener('input', () => {
-                    this.phase += 0.35;
-                });
-            }
-
-            draw() {
-                if (!this.width || !this.height) return;
-                const ctx = this.ctx;
-                ctx.clearRect(0, 0, this.width, this.height);
-
-                this.waveAmplitude += (this.targetAmplitude - this.waveAmplitude) * 0.18;
-                if (this.isDragging) {
-                    this.phase += 0.14;
-                }
-
-                const min = parseFloat(this.input.min);
-                const max = parseFloat(this.input.max);
-                const val = parseFloat(this.input.value);
-                const ratio = (val - min) / (max - min);
-
-                const padX = 9;
-                const trackStart = padX;
-                const trackEnd = this.width - padX;
-                const usableWidth = trackEnd - trackStart;
-                const activeX = trackStart + ratio * usableWidth;
-                const centerY = this.height / 2;
-                const strokeWidth = 5.5;
-                const gap = 11;
-
-                ctx.lineCap = 'round';
-                ctx.lineWidth = strokeWidth;
-
-                // 1. Jalur Tidak Aktif (Kapsul Lurus di Sebelah Kanan)
-                const inactiveStart = Math.max(trackStart, activeX + gap);
-                if (inactiveStart < trackEnd) {
-                    ctx.strokeStyle = this.trackColor;
-                    ctx.beginPath();
-                    ctx.moveTo(inactiveStart, centerY);
-                    ctx.lineTo(trackEnd, centerY);
-                    ctx.stroke();
-                }
-
-                // Titik kecil di ujung kanan track
-                ctx.fillStyle = this.activeColor;
-                ctx.beginPath();
-                ctx.arc(trackEnd, centerY, 2.2, 0, Math.PI * 2);
-                ctx.fill();
-
-                // 2. Jalur Aktif Bergelombang (Wavy Track di Sebelah Kiri)
-                if (activeX > trackStart + 2) {
-                    ctx.strokeStyle = this.activeColor;
-                    ctx.beginPath();
-                    const freq = 0.25;
-                    for (let x = trackStart; x <= activeX - 4; x += 1.5) {
-                        const distFromStart = x - trackStart;
-                        const distFromEnd = (activeX - 4) - x;
-                        const edgeFade = Math.min(1, distFromStart / 8, distFromEnd / 6);
-                        const y = centerY + Math.sin(x * freq - this.phase) * (this.waveAmplitude * edgeFade);
-                        if (x === trackStart) ctx.moveTo(x, y);
-                        else ctx.lineTo(x, y);
-                    }
-                    ctx.stroke();
-                }
-
-                // 3. DOTS INDIKATOR SLIDER (Handle yang jelas agar tidak transparan)
-                ctx.save();
-                ctx.fillStyle = this.activeColor;
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-                ctx.shadowBlur = 4;
-                ctx.beginPath();
-                ctx.arc(activeX, centerY, this.isDragging ? 7.5 : 6, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Inner dot kontras untuk kejelasan taktil
-                ctx.fillStyle = '#141218';
-                ctx.beginPath();
-                ctx.arc(activeX, centerY, 2.2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-        }
-
-        function initAllWavySliders() {
-            if (wavySliders.length === 0) {
-                document.querySelectorAll('.m3e-wavy-input').forEach(el => {
-                    wavySliders.push(new WavySliderController(el));
-                });
             } else {
-                wavySliders.forEach(s => s.resize());
+                if (metronomeTimer) clearInterval(metronomeTimer);
+                metronomeTimer = null;
+                headerBtn?.classList.add('bg-m3-surfaceHigh', 'text-m3-secondary');
+                headerBtn?.classList.remove('bg-m3-tertiaryContainer', 'text-m3-onTertiaryContainer');
+                if (headerTxt) headerTxt.innerText = 'Metro: Off';
+                drawerBtn?.classList.remove('bg-m3-tertiary', 'text-m3-onTertiary');
+            }
+        }
+        document.getElementById('metroHeaderBtn')?.addEventListener('click', toggleMetronome);
+        document.getElementById('drawerMetroBtn')?.addEventListener('click', toggleMetronome);
+
+        // --- Looper Engine ---
+        function updateLooperUI() {
+            const btn = document.getElementById('looperBtn');
+            const icon = document.getElementById('looperIcon');
+            const txt = document.getElementById('looperText');
+            const drawerBtn = document.getElementById('drawerLooperBtn');
+
+            btn?.classList.remove('bg-m3-surfaceHigh', 'text-m3-secondary', 'bg-m3-error', 'text-m3-onError', 'bg-m3-primaryContainer', 'text-m3-onPrimaryContainer');
+            drawerBtn?.classList.remove('bg-m3-surfaceHighest', 'text-m3-secondary', 'bg-m3-error', 'text-m3-onError', 'bg-m3-primary', 'text-m3-onPrimary');
+
+            if (looperState === 'idle') {
+                btn?.classList.add('bg-m3-surfaceHigh', 'text-m3-secondary');
+                drawerBtn?.classList.add('bg-m3-surfaceHighest', 'text-m3-secondary');
+                if (icon) icon.innerText = 'loop';
+                if (txt) txt.innerText = 'Loop';
+            } else if (looperState === 'recording') {
+                btn?.classList.add('bg-m3-error', 'text-m3-onError');
+                drawerBtn?.classList.add('bg-m3-error', 'text-m3-onError');
+                if (icon) icon.innerText = 'fiber_manual_record';
+                if (txt) txt.innerText = 'Rec Loop';
+            } else if (looperState === 'playing') {
+                btn?.classList.add('bg-m3-primaryContainer', 'text-m3-onPrimaryContainer');
+                drawerBtn?.classList.add('bg-m3-primary', 'text-m3-onPrimary');
+                if (icon) icon.innerText = 'stop';
+                if (txt) txt.innerText = 'Playing';
             }
         }
 
-        function animateWavySliders() {
-            wavySliders.forEach(s => s.draw());
-            requestAnimationFrame(animateWavySliders);
+        function runLoopPlayback() {
+            if (looperState !== 'playing' || loopEvents.length === 0 || loopDuration <= 0) return;
+            const now = performance.now();
+            const elapsed = (now - loopPlaybackStartTime) % loopDuration;
+
+            if (elapsed < 30 && lastLoopEventIndex > 0) {
+                lastLoopEventIndex = -1;
+            }
+
+            for (let i = lastLoopEventIndex + 1; i < loopEvents.length; i++) {
+                const ev = loopEvents[i];
+                if (ev.t <= elapsed) {
+                    lastLoopEventIndex = i;
+                    const loopKey = `loop_${ev.id}`;
+                    if (ev.type === 'start' || ev.type === 'move') {
+                        triggerTouchAudio(loopKey, ev.x, ev.y, ev.type === 'start', true);
+                    } else if (ev.type === 'end') {
+                        releaseTouchAudio(loopKey, true);
+                    }
+                } else {
+                    break;
+                }
+            }
+            loopPlaybackRaf = requestAnimationFrame(runLoopPlayback);
         }
 
-        // --- Sliders Listeners ---
-        document.getElementById('instrumentSlider').addEventListener('input', e => {
-            currentInstrumentIndex = parseInt(e.target.value);
-            document.getElementById('instrumentDisplay').innerText = instruments[currentInstrumentIndex].split(' ')[0];
-            lastRootMidi = -1;
-            if (isPointerActive) updateAudio();
-        });
+        function toggleLooper() {
+            ensureAudioReady();
+            if (!isRunning) toggleSystem();
 
-        document.getElementById('baseKeySlider').addEventListener('input', e => {
-            currentBaseKeyIndex = parseInt(e.target.value);
-            document.getElementById('baseKeyDisplay').innerText = noteNames[currentBaseKeyIndex];
-            generateScaleNotes();
-            if (isPointerActive) updateAudio();
-        });
+            if (looperState === 'idle') {
+                looperState = 'recording';
+                loopEvents = [];
+                loopRecordStartTime = performance.now();
+            } else if (looperState === 'recording') {
+                loopDuration = Math.max(400, performance.now() - loopRecordStartTime);
+                if (loopEvents.length > 0) {
+                    looperState = 'playing';
+                    loopPlaybackStartTime = performance.now();
+                    lastLoopEventIndex = -1;
+                    runLoopPlayback();
+                } else {
+                    looperState = 'idle';
+                }
+            } else if (looperState === 'playing') {
+                looperState = 'idle';
+                if (loopPlaybackRaf) cancelAnimationFrame(loopPlaybackRaf);
+                loopEvents = [];
+                activeTouches.forEach((t, k) => {
+                    if (String(k).startsWith('loop_')) {
+                        disposeTouchVoices(t);
+                        activeTouches.delete(k);
+                    }
+                });
+            }
+            updateLooperUI();
+        }
+        document.getElementById('looperBtn')?.addEventListener('click', toggleLooper);
+        document.getElementById('drawerLooperBtn')?.addEventListener('click', toggleLooper);
 
-        document.getElementById('scaleSlider').addEventListener('input', e => {
-            currentScaleIndex = parseInt(e.target.value);
-            document.getElementById('scaleDisplay').innerText = musicalScales[currentScaleIndex].name;
-            generateScaleNotes();
-            if (isPointerActive) updateAudio();
-        });
+        // --- Fullscreen & Drawer Controls ---
+        function enterFullscreen() {
+            if (isFullscreen) return;
+            isFullscreen = true;
+            document.body.classList.add('is-fullscreen');
+            document.getElementById('drawerHeader')?.classList.remove('hidden');
+            document.getElementById('drawerHeader')?.classList.add('flex');
+            document.getElementById('drawerFooterHint')?.classList.remove('hidden');
+            setTimeout(handleViewportUpdate, 120);
+        }
 
-        document.getElementById('chordSlider').addEventListener('input', e => {
-            currentChordIndex = parseInt(e.target.value);
-            document.getElementById('chordDisplayHeader').innerText = chords[currentChordIndex].name;
-            if (isPointerActive) updateAudio();
-        });
+        function exitFullscreen() {
+            if (!isFullscreen) return;
+            isFullscreen = false;
+            closeDrawer();
+            document.body.classList.remove('is-fullscreen');
+            document.getElementById('drawerHeader')?.classList.add('hidden');
+            document.getElementById('drawerHeader')?.classList.remove('flex');
+            document.getElementById('drawerFooterHint')?.classList.add('hidden');
+            setTimeout(handleViewportUpdate, 120);
+        }
 
-        document.getElementById('octaveZoomSlider').addEventListener('input', e => {
-            octaveCount = parseInt(e.target.value);
-            document.getElementById('octaveZoomDisplay').innerText = `${octaveCount} Oktaf`;
-            generateScaleNotes();
-            if (isPointerActive) updateAudio();
-        });
+        function openDrawer() {
+            if (!isFullscreen) return;
+            isDrawerOpen = true;
+            document.body.classList.add('drawer-open');
+            document.getElementById('drawerBackdrop')?.classList.remove('hidden');
+            setTimeout(() => wavySliders.forEach(s => s.resize()), 60);
+        }
 
-        // --- Audio Synthesis Engine ---
+        function closeDrawer() {
+            isDrawerOpen = false;
+            document.body.classList.remove('drawer-open');
+            document.getElementById('drawerBackdrop')?.classList.add('hidden');
+        }
+
+        document.getElementById('exitFullscreenBtn')?.addEventListener('click', exitFullscreen);
+        document.getElementById('drawerBackdrop')?.addEventListener('click', closeDrawer);
+
+        // --- Web Audio Unlock & EQ Chain ---
         function ensureAudioReady() {
             if (!audioCtx) {
                 const AudioClass = window.AudioContext || window.webkitAudioContext;
                 audioCtx = new AudioClass();
+
+                eqLowFilter = audioCtx.createBiquadFilter();
+                eqLowFilter.type = 'lowshelf';
+                eqLowFilter.frequency.setValueAtTime(220, audioCtx.currentTime);
+                eqLowFilter.gain.setValueAtTime(eqLowGain, audioCtx.currentTime);
+
+                eqMidFilter = audioCtx.createBiquadFilter();
+                eqMidFilter.type = 'peaking';
+                eqMidFilter.frequency.setValueAtTime(1100, audioCtx.currentTime);
+                eqMidFilter.Q.setValueAtTime(1.1, audioCtx.currentTime);
+                eqMidFilter.gain.setValueAtTime(eqMidGain, audioCtx.currentTime);
+
+                eqHighFilter = audioCtx.createBiquadFilter();
+                eqHighFilter.type = 'highshelf';
+                eqHighFilter.frequency.setValueAtTime(3800, audioCtx.currentTime);
+                eqHighFilter.gain.setValueAtTime(eqHighGain, audioCtx.currentTime);
+
                 masterGain = audioCtx.createGain();
-                masterGain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                masterGain.gain.setValueAtTime(0.55, audioCtx.currentTime);
+
+                eqLowFilter.connect(eqMidFilter);
+                eqMidFilter.connect(eqHighFilter);
+                eqHighFilter.connect(masterGain);
                 masterGain.connect(audioCtx.destination);
             }
             if (audioCtx.state === 'suspended') {
                 audioCtx.resume();
             }
+
             try {
                 const buffer = audioCtx.createBuffer(1, 1, 22050);
                 const source = audioCtx.createBufferSource();
@@ -835,90 +864,185 @@
             osc.connect(filter);
             subOsc.connect(filter);
             filter.connect(gainNode);
-            gainNode.connect(masterGain);
+            gainNode.connect(eqLowFilter);
             osc.start();
             subOsc.start();
 
             return { osc, subOsc, filter, gainNode };
         }
 
-        function updateAudio() {
-            if (!audioCtx) return;
+        function disposeTouchVoices(touchObj) {
+            if (!touchObj || !touchObj.voices) return;
+            const now = audioCtx ? audioCtx.currentTime : 0;
+            touchObj.voices.forEach(v => {
+                try {
+                    v.gainNode.gain.cancelScheduledValues(now);
+                    v.gainNode.gain.setTargetAtTime(0, now, 0.045);
+                    setTimeout(() => {
+                        try {
+                            v.osc.stop();
+                            v.subOsc.stop();
+                            v.osc.disconnect();
+                            v.subOsc.disconnect();
+                        } catch (e) {}
+                    }, 160);
+                } catch (e) {}
+            });
+            touchObj.voices = [];
+        }
 
+        function updateTouchVoices(touchObj, isNewNote) {
+            if (!audioCtx || !touchObj) return;
             const chord = chords[currentChordIndex];
-            const targetNotes = chord.intervals.map(inv => currentRootMidi + inv);
+            const targetNotes = chord.intervals.map(inv => touchObj.rootMidi + inv);
             const freqs = targetNotes.map(getFreqFromMidi);
             primaryFreq = freqs[0];
+            currentRootMidi = touchObj.rootMidi;
 
-            document.getElementById('noteDisplay').innerText = getNoteName(currentRootMidi);
+            document.getElementById('noteDisplay').innerText = getNoteName(touchObj.rootMidi);
             document.getElementById('freqDisplay').innerText = Math.round(primaryFreq) + ' Hz';
 
-            const instrumentChanged = currentInstrumentIndex !== lastInstrumentIndex;
-            if (instrumentChanged) lastInstrumentIndex = currentInstrumentIndex;
-
-            const noteChanged = (currentRootMidi !== lastRootMidi) || instrumentChanged;
-            if (currentRootMidi !== lastRootMidi) lastRootMidi = currentRootMidi;
-
-            while (activeVoices.length < targetNotes.length) activeVoices.push(createVoice());
-            while (activeVoices.length > targetNotes.length) {
-                const v = activeVoices.pop();
-                v.gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+            while (touchObj.voices.length < targetNotes.length) {
+                touchObj.voices.push(createVoice());
+            }
+            while (touchObj.voices.length > targetNotes.length) {
+                const v = touchObj.voices.pop();
+                v.gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
                 setTimeout(() => {
-                    v.osc.stop();
-                    v.subOsc.stop();
-                    v.osc.disconnect();
-                    v.subOsc.disconnect();
+                    try {
+                        v.osc.stop();
+                        v.subOsc.stop();
+                        v.osc.disconnect();
+                        v.subOsc.disconnect();
+                    } catch (e) {}
                 }, 150);
             }
 
-            const targetVol = isPointerActive ? (0.75 / targetNotes.length) : 0;
+            const polyScale = 1 / Math.sqrt(Math.max(1, activeTouches.size));
+            const targetVol = (0.72 / targetNotes.length) * polyScale;
+            const now = audioCtx.currentTime;
 
-            activeVoices.forEach((v, i) => {
+            touchObj.voices.forEach((v, i) => {
                 const f = freqs[i];
-                v.osc.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.02);
+                v.osc.frequency.setTargetAtTime(f, now, 0.02);
 
                 if (currentInstrumentIndex === 0) {
-                    // Biola Gesek with Vibrato
+                    // --- INSTRUMEN 0: BIOLA GESEK (VIBRATO) ---
                     v.osc.type = 'sawtooth';
                     v.subOsc.type = 'sine';
-                    const now = audioCtx.currentTime;
                     const vibrato = Math.sin(now * 5.5 * Math.PI * 2) * (f * 0.015);
-                    v.osc.frequency.setTargetAtTime(f + (isPointerActive ? vibrato : 0), now, 0.02);
+                    v.osc.frequency.setTargetAtTime(f + vibrato, now, 0.02);
                     v.subOsc.frequency.setTargetAtTime(f * 0.5, now, 0.02);
+
                     v.filter.type = 'lowpass';
-                    v.filter.frequency.setTargetAtTime(Math.min(6500, Math.max(400, f * (1.8 + yExpression * 3.5))), now, 0.04);
+                    const violinCutoff = Math.min(6500, Math.max(400, f * (1.8 + touchObj.yExpr * 3.5)));
+                    v.filter.frequency.setTargetAtTime(violinCutoff, now, 0.04);
                     v.gainNode.gain.setTargetAtTime(targetVol * 0.85, now, 0.05);
+
                 } else if (currentInstrumentIndex === 1) {
-                    // Kalimba (Thumb Piano)
+                    // --- INSTRUMEN 1: KALIMBA ---
                     v.osc.type = 'sine';
                     v.subOsc.type = 'sine';
-                    v.subOsc.frequency.setTargetAtTime(f * 2.76, audioCtx.currentTime, 0.005);
+                    v.subOsc.frequency.setTargetAtTime(f * 2.76, now, 0.005);
                     v.filter.type = 'lowpass';
-                    if (noteChanged && isPointerActive) {
-                        const now = audioCtx.currentTime;
+
+                    if (isNewNote) {
                         v.gainNode.gain.cancelScheduledValues(now);
                         v.gainNode.gain.setTargetAtTime(targetVol * 2.0, now, 0.005);
                         v.gainNode.gain.exponentialRampToValueAtTime(targetVol * 0.35, now + 0.1);
                         v.gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+
+                        const kalimbaCutoff = Math.min(8000, Math.max(800, f * (4.5 + touchObj.yExpr * 3)));
                         v.filter.frequency.cancelScheduledValues(now);
-                        v.filter.frequency.setTargetAtTime(Math.min(8000, Math.max(800, f * (4.5 + yExpression * 3))), now, 0.01);
-                    } else if (!isPointerActive) {
-                        v.gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
+                        v.filter.frequency.setTargetAtTime(kalimbaCutoff, now, 0.01);
                     }
+
                 } else {
-                    // Saxophone (Portamento Slide)
+                    // --- INSTRUMEN 2: SAXOPHONE (PORTAMENTO LEGATO) ---
                     v.osc.type = 'sawtooth';
                     v.subOsc.type = 'square';
-                    v.subOsc.frequency.setTargetAtTime(f * 1.003, audioCtx.currentTime, 0.01);
+                    v.subOsc.frequency.setTargetAtTime(f * 1.003, now, 0.01);
                     v.filter.type = 'lowpass';
-                    const now = audioCtx.currentTime;
+
+                    const saxBaseCutoff = Math.min(7000, f * (2.8 + touchObj.yExpr * 4.5));
                     v.gainNode.gain.setTargetAtTime(targetVol * 0.9, now, 0.02);
-                    v.filter.frequency.setTargetAtTime(Math.min(7000, f * (2.8 + yExpression * 4.5)), now, 0.025);
+                    v.filter.frequency.setTargetAtTime(saxBaseCutoff, now, 0.025);
                 }
             });
         }
 
-        // --- Power & MP3 Recording ---
+        function triggerTouchAudio(touchId, x, y, isStart, isFromLoop = false) {
+            const rect = canvas.getBoundingClientRect();
+            const w = Math.max(1, rect.width);
+            const h = Math.max(1, rect.height);
+
+            const xPercent = Math.max(0, Math.min(0.9999, x / w));
+            const keyIdx = Math.floor(xPercent * availableMidiNotes.length);
+            const rootMidi = availableMidiNotes[keyIdx] || 60;
+            const yExpr = 1 - Math.max(0, Math.min(1, y / h));
+
+            if (!isFromLoop && looperState === 'recording') {
+                loopEvents.push({
+                    id: touchId,
+                    type: isStart ? 'start' : 'move',
+                    t: performance.now() - loopRecordStartTime,
+                    x, y
+                });
+            }
+
+            let tObj = activeTouches.get(touchId);
+            if (!tObj) {
+                if (activeTouches.size >= MAX_POLY_VOICES) return;
+                tObj = {
+                    keyIdx,
+                    rootMidi,
+                    yExpr,
+                    x,
+                    y,
+                    lastY: y,
+                    slideEnergy: 0,
+                    voices: []
+                };
+                activeTouches.set(touchId, tObj);
+                if (keyGlowAlphas[keyIdx] !== undefined) keyGlowAlphas[keyIdx] = 1.0;
+                updateTouchVoices(tObj, true);
+            } else {
+                const keyChanged = tObj.keyIdx !== keyIdx;
+                const dy = Math.abs(y - tObj.lastY);
+                if (dy > 1.5) {
+                    tObj.slideEnergy = Math.min(1, tObj.slideEnergy + dy * 0.018);
+                }
+                tObj.lastY = y;
+                tObj.x = x;
+                tObj.y = y;
+                tObj.yExpr = yExpr;
+
+                if (keyChanged) {
+                    tObj.keyIdx = keyIdx;
+                    tObj.rootMidi = rootMidi;
+                    if (keyGlowAlphas[keyIdx] !== undefined) keyGlowAlphas[keyIdx] = 1.0;
+                    updateTouchVoices(tObj, true);
+                } else {
+                    updateTouchVoices(tObj, false);
+                }
+            }
+        }
+
+        function releaseTouchAudio(touchId, isFromLoop = false) {
+            if (!isFromLoop && looperState === 'recording') {
+                loopEvents.push({
+                    id: touchId,
+                    type: 'end',
+                    t: performance.now() - loopRecordStartTime
+                });
+            }
+            const tObj = activeTouches.get(touchId);
+            if (tObj) {
+                disposeTouchVoices(tObj);
+                activeTouches.delete(touchId);
+            }
+        }
+
         function toggleSystem() {
             ensureAudioReady();
             isRunning = !isRunning;
@@ -927,223 +1051,183 @@
             const txt = document.getElementById('powerText');
 
             if (isRunning) {
-                btn.classList.replace('bg-m3-primary', 'bg-m3-error');
-                btn.classList.replace('text-m3-onPrimary', 'text-m3-onError');
-                icon.innerText = 'stop';
-                txt.innerText = 'Stop';
-                document.getElementById('instructionOverlay').classList.add('opacity-0');
-                startAudioRecording();
+                btn?.classList.replace('bg-m3-primary', 'bg-m3-error');
+                btn?.classList.replace('text-m3-onPrimary', 'text-m3-onError');
+                if (icon) icon.innerText = 'stop'; 
+                if (txt) txt.innerText = 'Stop';
+                document.getElementById('instructionOverlay')?.classList.add('opacity-0');
+                document.getElementById('recordBtn')?.classList.remove('hidden');
+                document.getElementById('recordBtn')?.classList.add('flex');
             } else {
-                btn.classList.replace('bg-m3-error', 'bg-m3-primary');
-                btn.classList.replace('text-m3-onError', 'text-m3-onPrimary');
-                icon.innerText = 'play_arrow';
-                txt.innerText = 'Mulai';
-                stopAudioRecording();
-                if (audioCtx) {
-                    activeVoices.forEach(v => v.gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05));
-                }
+                btn?.classList.replace('bg-m3-error', 'bg-m3-primary');
+                btn?.classList.replace('text-m3-onError', 'text-m3-onPrimary');
+                if (icon) icon.innerText = 'play_arrow'; 
+                if (txt) txt.innerText = 'Mulai';
+                if (isRecording) toggleRecording();
+                if (isMetronomeOn) toggleMetronome();
+                document.getElementById('recordBtn')?.classList.add('hidden');
+                document.getElementById('recordBtn')?.classList.remove('flex');
+                activeTouches.forEach(t => disposeTouchVoices(t));
+                activeTouches.clear();
+                document.getElementById('instructionOverlay')?.classList.remove('opacity-0');
             }
         }
-        document.getElementById('powerBtn').addEventListener('click', toggleSystem);
+        document.getElementById('powerBtn')?.addEventListener('click', toggleSystem);
 
-        function startAudioRecording() {
-            if (!audioCtx || isRecording) return;
-            try {
+        function toggleRecording() {
+            if (!audioCtx) return;
+            const icon = document.getElementById('recordIcon');
+            const text = document.getElementById('recordText');
+
+            if (!isRecording) {
                 if (!streamDestination) {
                     streamDestination = audioCtx.createMediaStreamDestination();
                     masterGain.connect(streamDestination);
+                    mediaRecorder = new MediaRecorder(streamDestination.stream);
+                    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(audioChunks, { type: 'audio/mp3' });
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = `Harmonic_M3E_${Date.now()}.mp3`;
+                        a.click();
+                    };
                 }
-                mediaRecorder = new MediaRecorder(streamDestination.stream);
                 audioChunks = [];
-                mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-                mediaRecorder.onstop = () => {
-                    if (audioChunks.length === 0) return;
-                    const blob = new Blob(audioChunks, { type: 'audio/mp3' });
-                    const a = document.createElement('a');
-                    a.href = URL.createObjectURL(blob);
-                    a.download = `Harmonic_M3E_${Date.now()}.mp3`;
-                    a.click();
-                };
                 mediaRecorder.start();
                 isRecording = true;
-            } catch (e) {
-                console.warn('MediaRecorder unavailable:', e);
-            }
-        }
-
-        function stopAudioRecording() {
-            if (mediaRecorder && isRecording) {
+                if (icon) icon.innerText = 'stop_circle';
+                if (text) text.innerText = 'Merekam...';
+            } else {
                 mediaRecorder.stop();
                 isRecording = false;
+                if (icon) icon.innerText = 'mic';
+                if (text) text.innerText = 'Rekam';
             }
         }
+        document.getElementById('recordBtn')?.addEventListener('click', toggleRecording);
 
-        // --- Looper Engine ---
-        function recordLoopEvent(active, xNorm, yNorm) {
-            if (looperState !== 'recording') return;
-            loopEvents.push({
-                time: performance.now() - loopRecordStartTime,
-                active,
-                xNorm,
-                yNorm
-            });
-        }
+        // --- WAVY SLIDER RENDERER ---
+        class WavySliderController {
+            constructor(inputEl) {
+                this.input = inputEl;
+                this.canvas = document.getElementById(`wavy-${inputEl.id}`);
+                this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
+                this.color = inputEl.dataset.color || '#D0BCFF';
+                this.phase = Math.random() * Math.PI * 2;
+                this.targetSpeed = 0.03;
+                this.currentSpeed = 0.03;
+                this.isInteracting = false;
 
-        function updateLooperUI() {
-            const btn = document.getElementById('looperBtn');
-            const icon = document.getElementById('looperIcon');
-            const txt = document.getElementById('looperText');
-            const dIcon = document.getElementById('drawerLooperIcon');
-            const dTxt = document.getElementById('drawerLooperText');
-
-            btn.classList.remove('bg-m3-surfaceHigh', 'text-m3-secondary', 'bg-m3-error', 'text-m3-onError', 'bg-m3-primaryContainer', 'text-m3-onPrimaryContainer');
-
-            if (looperState === 'idle') {
-                btn.classList.add('bg-m3-surfaceHigh', 'text-m3-secondary');
-                if (icon) icon.innerText = 'loop';
-                if (txt) txt.innerText = 'Loop';
-                if (dIcon) dIcon.innerText = 'repeat';
-                if (dTxt) dTxt.innerText = 'Loop';
-            } else if (looperState === 'recording') {
-                btn.classList.add('bg-m3-error', 'text-m3-onError');
-                if (icon) icon.innerText = 'fiber_manual_record';
-                if (txt) txt.innerText = 'Rec Loop';
-                if (dIcon) dIcon.innerText = 'stop_circle';
-                if (dTxt) dTxt.innerText = 'Stop Rec';
-            } else if (looperState === 'playing') {
-                btn.classList.add('bg-m3-primaryContainer', 'text-m3-onPrimaryContainer');
-                if (icon) icon.innerText = 'stop';
-                if (txt) txt.innerText = 'Playing';
-                if (dIcon) dIcon.innerText = 'stop';
-                if (dTxt) dTxt.innerText = 'Stop Loop';
-            }
-        }
-
-        function runLoopPlayback() {
-            if (looperState !== 'playing' || loopEvents.length === 0) return;
-            const now = performance.now();
-            const elapsed = (now - loopPlaybackStartTime) % loopDuration;
-
-            if (elapsed < 30 && lastLoopEventIndex > 0) {
-                lastLoopEventIndex = -1;
+                this.input.addEventListener('input', () => {
+                    this.targetSpeed = 0.28;
+                    this.isInteracting = true;
+                    clearTimeout(this.idleTimer);
+                    this.idleTimer = setTimeout(() => {
+                        this.targetSpeed = 0.03;
+                        this.isInteracting = false;
+                    }, 180);
+                });
+                this.resize();
             }
 
-            for (let i = lastLoopEventIndex + 1; i < loopEvents.length; i++) {
-                const ev = loopEvents[i];
-                if (ev.time <= elapsed) {
-                    lastLoopEventIndex = i;
-                    if (ev.active) {
-                        isPointerActive = true;
-                        pointerX = ev.xNorm * canvas.width;
-                        pointerY = ev.yNorm * canvas.height;
-                        const keyIdx = Math.min(availableMidiNotes.length - 1, Math.max(0, Math.floor(ev.xNorm * availableMidiNotes.length)));
-                        activeKeyIndex = keyIdx;
-                        if (keyGlowAlphas[keyIdx] !== undefined) keyGlowAlphas[keyIdx] = 1.0;
-                        currentRootMidi = availableMidiNotes[keyIdx];
-                        yExpression = 1 - ev.yNorm;
-                        updateAudio();
-                    } else {
-                        isPointerActive = false;
-                        activeKeyIndex = -1;
-                        updateAudio();
+            resize() {
+                if (!this.canvas) return;
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                if (rect.width === 0 || rect.height === 0) return;
+                const dpr = window.devicePixelRatio || 1;
+                this.canvas.width = rect.width * dpr;
+                this.canvas.height = rect.height * dpr;
+                this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                this.width = rect.width;
+                this.height = rect.height;
+            }
+
+            draw() {
+                if (!this.ctx || !this.width) return;
+                const ctx = this.ctx;
+                const w = this.width;
+                const h = this.height;
+                const cy = h / 2;
+
+                this.currentSpeed += (this.targetSpeed - this.currentSpeed) * 0.14;
+                this.phase += this.currentSpeed;
+
+                const min = parseFloat(this.input.min) || 0;
+                const max = parseFloat(this.input.max) || 100;
+                const val = parseFloat(this.input.value) || 0;
+                const ratio = Math.max(0, Math.min(1, (val - min) / (max - min)));
+
+                const pad = 9;
+                const trackW = w - pad * 2;
+                const thumbX = pad + ratio * trackW;
+
+                ctx.clearRect(0, 0, w, h);
+
+                // 1. Inactive Track (Kanan)
+                const gap = 8;
+                if (thumbX + gap < w - pad) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = 'rgba(204, 194, 220, 0.25)';
+                    ctx.lineWidth = 6;
+                    ctx.lineCap = 'round';
+                    ctx.moveTo(thumbX + gap, cy);
+                    ctx.lineTo(w - pad, cy);
+                    ctx.stroke();
+
+                    // End Stop Dot
+                    ctx.beginPath();
+                    ctx.fillStyle = this.color;
+                    ctx.arc(w - pad, cy, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 2. Active Wavy Track (Kiri)
+                if (thumbX > pad + 2) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = this.color;
+                    ctx.lineWidth = 6;
+                    ctx.lineCap = 'round';
+
+                    const amp = this.isInteracting ? 3.2 : 2.2;
+                    const freq = 0.22;
+
+                    for (let x = pad; x <= thumbX; x += 2) {
+                        const distFromThumb = thumbX - x;
+                        const taper = Math.min(1, distFromThumb / 8);
+                        const y = cy + Math.sin(x * freq - this.phase) * amp * taper;
+                        if (x === pad) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
                     }
-                } else {
-                    break;
+                    ctx.stroke();
                 }
+
+                // 3. Solid Tactile Dot Handle (Tanpa kotak transparan)
+                ctx.beginPath();
+                ctx.fillStyle = this.color;
+                ctx.arc(thumbX, cy, this.isInteracting ? 7.5 : 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.fillStyle = '#141218';
+                ctx.arc(thumbX, cy, 2.2, 0, Math.PI * 2);
+                ctx.fill();
             }
-            loopPlaybackRaf = requestAnimationFrame(runLoopPlayback);
         }
 
-        function toggleLooper() {
-            ensureAudioReady();
-            if (looperState === 'idle') {
-                looperState = 'recording';
-                loopEvents = [];
-                loopRecordStartTime = performance.now();
-                document.getElementById('instructionOverlay').classList.add('opacity-0');
-            } else if (looperState === 'recording') {
-                loopDuration = Math.max(400, performance.now() - loopRecordStartTime);
-                if (loopEvents.length > 0) {
-                    looperState = 'playing';
-                    loopPlaybackStartTime = performance.now();
-                    lastLoopEventIndex = -1;
-                    runLoopPlayback();
-                } else {
-                    looperState = 'idle';
-                }
-            } else {
-                looperState = 'idle';
-                if (loopPlaybackRaf) cancelAnimationFrame(loopPlaybackRaf);
-                isPointerActive = false;
-                activeKeyIndex = -1;
-                updateAudio();
-            }
-            updateLooperUI();
-        }
-        document.getElementById('looperBtn').addEventListener('click', toggleLooper);
-        document.getElementById('drawerLooperBtn').addEventListener('click', toggleLooper);
-
-        // --- Fullscreen & Drawer Controls ---
-        function enterFullscreen() {
-            if (isFullscreen) return;
-            isFullscreen = true;
-            document.body.classList.add('is-fullscreen');
-            document.getElementById('drawerHeader').classList.remove('hidden');
-            document.getElementById('drawerHeader').classList.add('flex');
-            document.getElementById('drawerFooterHint').classList.remove('hidden');
-            setTimeout(handleViewportUpdate, 320);
+        let wavySliders = [];
+        function initWavySliders() {
+            wavySliders = Array.from(document.querySelectorAll('.m3e-wavy-input')).map(el => new WavySliderController(el));
         }
 
-        function exitFullscreen() {
-            if (!isFullscreen) return;
-            isFullscreen = false;
-            closeDrawer();
-            document.body.classList.remove('is-fullscreen');
-            document.getElementById('drawerHeader').classList.add('hidden');
-            document.getElementById('drawerHeader').classList.remove('flex');
-            document.getElementById('drawerFooterHint').classList.add('hidden');
-            setTimeout(handleViewportUpdate, 320);
-        }
-
-        function openDrawer() {
-            if (!isFullscreen) return;
-            isDrawerOpen = true;
-            document.body.classList.add('drawer-open');
-            document.getElementById('drawerBackdrop').classList.remove('hidden');
-            setTimeout(() => wavySliders.forEach(s => s.resize()), 60);
-        }
-
-        function closeDrawer() {
-            isDrawerOpen = false;
-            document.body.classList.remove('drawer-open');
-            document.getElementById('drawerBackdrop').classList.add('hidden');
-        }
-
-        document.getElementById('exitFullscreenBtn').addEventListener('click', exitFullscreen);
-        document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
-
-        // Swipe right inside drawer to close
-        const controlPanelEl = document.getElementById('controlPanel');
-        let drawerTouchStartX = 0;
-        controlPanelEl.addEventListener('touchstart', e => {
-            if (e.touches.length === 1) drawerTouchStartX = e.touches[0].clientX;
-        }, { passive: true });
-        controlPanelEl.addEventListener('touchmove', e => {
-            if (isDrawerOpen && e.touches.length === 1) {
-                const dx = e.touches[0].clientX - drawerTouchStartX;
-                if (dx > 55) closeDrawer();
-            }
-        }, { passive: true });
-
-        // --- Canvas Visualizer & Transparent White Keys ---
+        // --- MAIN VISUALIZER CANVAS (PARTICLES + FOCUSED KEY PARTICLES + PIANO KEYS) ---
         const canvas = document.getElementById('simCanvas');
         const ctx = canvas.getContext('2d', { alpha: false });
         const container = canvas.parentElement;
         let particles = [];
-        const PARTICLE_COUNT = 380;
+        const PARTICLE_COUNT = 360;
 
         function resizeCanvas() {
-            if (!container) return;
             canvas.width = container.clientWidth;
             canvas.height = container.clientHeight;
             particles = [];
@@ -1154,77 +1238,89 @@
                     vx: (Math.random() - 0.5) * 2,
                     vy: (Math.random() - 0.5) * 2,
                     color: particleColors[i % particleColors.length],
-                    size: Math.random() * 5 + 4
+                    size: Math.random() * 4.5 + 3.5
                 });
             }
         }
 
         function drawPianoKeysOverlay() {
             const numKeys = availableMidiNotes.length;
-            if (!showPianoKeys || numKeys === 0) return;
+            if (numKeys === 0) return;
+            const keyW = canvas.width / numKeys;
+            const h = canvas.height;
 
-            const keyWidth = canvas.width / numKeys;
             for (let i = 0; i < numKeys; i++) {
-                const x = i * keyWidth;
+                const x = i * keyW;
                 const midi = availableMidiNotes[i];
-                const isRoot = (midi % 12) === currentBaseKeyIndex;
-                const glow = keyGlowAlphas[i] || 0;
+                const isRoot = (midi % 12) === (currentBaseKeyIndex % 12);
 
-                if (glow > 0.01) {
-                    const hue = (i / numKeys) * 320;
-                    const grad = ctx.createLinearGradient(x, 0, x, canvas.height);
-                    grad.addColorStop(0, `hsla(${hue}, 95%, 65%, ${0.38 * glow})`);
-                    grad.addColorStop(0.5, `hsla(${(hue + 45) % 360}, 95%, 60%, ${0.26 * glow})`);
-                    grad.addColorStop(1, `rgba(255, 255, 255, ${0.18 * glow})`);
-                    ctx.fillStyle = grad;
-                    ctx.fillRect(x + 1, 0, keyWidth - 2, canvas.height);
-                    keyGlowAlphas[i] *= 0.91;
+                if (keyGlowAlphas[i] > 0.01) {
+                    keyGlowAlphas[i] *= 0.92;
                 } else {
-                    ctx.fillStyle = isRoot ? 'rgba(208, 188, 255, 0.08)' : 'rgba(255, 255, 255, 0.03)';
-                    ctx.fillRect(x + 1, 0, keyWidth - 2, canvas.height);
+                    keyGlowAlphas[i] = 0;
                 }
 
-                // Key separator line
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+                let isHeld = false;
+                activeTouches.forEach(t => {
+                    if (t.keyIdx === i) isHeld = true;
+                });
+                if (isHeld) keyGlowAlphas[i] = 1.0;
+
+                ctx.fillStyle = isRoot ? 'rgba(255, 255, 255, 0.13)' : 'rgba(255, 255, 255, 0.06)';
+                ctx.fillRect(x + 1, 0, Math.max(1, keyW - 2), h);
+
+                if (keyGlowAlphas[i] > 0.02) {
+                    const hue = (i * 28 + performance.now() * 0.08) % 360;
+                    const alpha = keyGlowAlphas[i];
+
+                    const grad = ctx.createLinearGradient(x, 0, x, h);
+                    grad.addColorStop(0, `hsla(${hue}, 100%, 65%, ${0.42 * alpha})`);
+                    grad.addColorStop(0.5, `hsla(${(hue + 50) % 360}, 100%, 60%, ${0.26 * alpha})`);
+                    grad.addColorStop(1, `hsla(${(hue + 110) % 360}, 100%, 55%, ${0.38 * alpha})`);
+
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(x + 1, 0, Math.max(1, keyW - 2), h);
+
+                    ctx.strokeStyle = `hsla(${hue}, 100%, 75%, ${0.85 * alpha})`;
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x + 1.5, 1.5, Math.max(1, keyW - 3), h - 3);
+                }
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
                 ctx.moveTo(x, 0);
-                ctx.lineTo(x, canvas.height);
+                ctx.lineTo(x, h);
                 ctx.stroke();
 
-                // Note label near bottom of each key
-                if (keyWidth >= 18) {
-                    ctx.fillStyle = isRoot ? 'rgba(208, 188, 255, 0.85)' : 'rgba(230, 225, 229, 0.45)';
-                    ctx.font = `500 ${Math.min(12, Math.max(9, Math.floor(keyWidth * 0.34)))}px "Google Sans", sans-serif`;
+                if (keyW >= 18) {
+                    const label = getNoteName(midi);
+                    ctx.font = isRoot ? '700 11px "Google Sans", sans-serif' : '500 10px "Google Sans Text", sans-serif';
                     ctx.textAlign = 'center';
-                    ctx.fillText(getNoteName(midi), x + keyWidth / 2, canvas.height - (isFullscreen ? 14 : 34));
+                    ctx.fillStyle = (keyGlowAlphas[i] > 0.3)
+                        ? 'rgba(255, 255, 255, 0.96)'
+                        : (isRoot ? 'rgba(208, 188, 255, 0.85)' : 'rgba(255, 255, 255, 0.45)');
+                    ctx.fillText(label, x + keyW / 2, h - (isFullscreen ? 18 : 34));
                 }
             }
         }
 
         function animate() {
-            ctx.fillStyle = 'rgba(33, 31, 38, 0.25)';
+            wavySliders.forEach(s => s.draw());
+
+            ctx.fillStyle = 'rgba(33, 31, 38, 0.28)';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // Particle RGB behavior:
-            // When Tuts: Off -> always active
-            // When Tuts: On -> off by default, active only when sliding vertically (up/down)
-            if (!isPointerActive) {
-                verticalSlideEnergy *= 0.92;
-            } else {
-                verticalSlideEnergy *= 0.96;
-            }
+            // Decay slideEnergy on active touches
+            activeTouches.forEach(t => {
+                t.slideEnergy *= 0.93;
+            });
 
-            const shouldRenderParticles = !showPianoKeys || verticalSlideEnergy > 0.04;
-
-            if (shouldRenderParticles) {
-                const particleAlpha = showPianoKeys ? Math.min(1, verticalSlideEnergy) : 1;
+            if (!showPianoKeys) {
+                // Mode Bebas: Partikel menyebar & tertarik ke semua titik multi-touch
                 const m = ((currentRootMidi % 12) + 2) * 0.18;
                 const n = Math.floor(currentRootMidi / 18) + 1;
                 const pi = Math.PI;
-
-                ctx.save();
-                ctx.globalAlpha = particleAlpha;
 
                 for (let i = 0; i < PARTICLE_COUNT; i++) {
                     const p = particles[i];
@@ -1233,16 +1329,16 @@
                     const wave = Math.sin(m * pi * nx) * Math.cos(n * pi * ny);
 
                     let fx = 0, fy = 0;
-                    if (isPointerActive) {
-                        const dx = pointerX - p.x;
-                        const dy = pointerY - p.y;
+                    activeTouches.forEach(t => {
+                        const dx = t.x - p.x;
+                        const dy = t.y - p.y;
                         const distSq = dx * dx + dy * dy;
                         if (distSq < 25000 && distSq > 1) {
                             const force = (160 - Math.sqrt(distSq)) * 0.04;
-                            fx = (dx / 160) * force * 2.2;
-                            fy = (dy / 160) * force * 2.2;
+                            fx += (dx / 160) * force * 2.2;
+                            fy += (dy / 160) * force * 2.2;
                         }
-                    }
+                    });
 
                     p.vx = p.vx * 0.92 + wave * 0.35 + fx + (Math.random() - 0.5) * 0.4;
                     p.vy = p.vy * 0.92 + wave * 0.35 + fy + (Math.random() - 0.5) * 0.4;
@@ -1260,141 +1356,1837 @@
                     ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
                     ctx.fill();
                 }
-                ctx.restore();
+            } else {
+                // Mode Tuts On: Partikel RGB hanya muncul & terfokus DI DALAM tuts yang di-slide vertikal
+                const numKeys = availableMidiNotes.length;
+                const keyW = numKeys > 0 ? canvas.width / numKeys : canvas.width;
+
+                activeTouches.forEach(t => {
+                    if (t.slideEnergy > 0.06) {
+                        const keyX = t.keyIdx * keyW;
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.rect(keyX + 1, 0, Math.max(1, keyW - 2), canvas.height);
+                        ctx.clip();
+
+                        const localCount = Math.floor(38 * t.slideEnergy) + 8;
+                        for (let k = 0; k < localCount; k++) {
+                            const px = keyX + 4 + Math.random() * Math.max(2, keyW - 8);
+                            const spreadY = 90 * t.slideEnergy + 20;
+                            const py = t.y + (Math.random() - 0.5) * spreadY * 2;
+                            const sz = (Math.random() * 4 + 2.5) * Math.min(1.2, t.slideEnergy + 0.3);
+
+                            ctx.globalAlpha = Math.min(1, t.slideEnergy * 1.3);
+                            ctx.fillStyle = particleColors[k % particleColors.length];
+                            ctx.beginPath();
+                            ctx.arc(px, py, sz, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        ctx.restore();
+                    }
+                });
+
+                drawPianoKeysOverlay();
             }
 
-            drawPianoKeysOverlay();
             requestAnimationFrame(animate);
         }
 
-        // --- Pointer & Multi-Touch Gestures (Pinch-Out Fullscreen & Top-Right Edge Swipe) ---
-        let initialPinchDist = 0;
-        let edgeSwipeStartX = 0;
-        let edgeSwipeStartY = 0;
-        let isTopRightEdgeSwipe = false;
+        // --- MULTI-TOUCH & GESTURE ENGINE (Pinch-Out Full View, Pinch-In Exit, Top-Right Swipe Drawer) ---
+        const rawPointers = new Map();
+        let initialPinchDist = null;
+        let swipeStartX = null;
+        let swipeStartY = null;
+        let isEdgeSwipeGesture = false;
 
-        function handlePointerMove(e) {
-            const rect = canvas.getBoundingClientRect();
-            const newX = e.clientX - rect.left;
-            const newY = e.clientY - rect.top;
-
-            if (touchStartY !== null) {
-                const dy = Math.abs(newY - touchStartY);
-                if (dy > 4) {
-                    verticalSlideEnergy = Math.min(1, verticalSlideEnergy + dy * 0.025);
-                }
-            }
-            touchStartY = newY;
-            pointerX = newX;
-            pointerY = newY;
-
-            const xPercent = Math.max(0, Math.min(0.9999, pointerX / rect.width));
-            const yPercent = Math.max(0, Math.min(1, pointerY / rect.height));
-            const keyIdx = Math.floor(xPercent * availableMidiNotes.length);
-
-            activeKeyIndex = keyIdx;
-            if (keyGlowAlphas[keyIdx] !== undefined) {
-                keyGlowAlphas[keyIdx] = 1.0;
-            }
-
-            currentRootMidi = availableMidiNotes[keyIdx];
-            yExpression = 1 - yPercent;
-
-            recordLoopEvent(true, xPercent, yPercent);
-            updateAudio();
+        function getTouchDistance(p1, p2) {
+            return Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY);
         }
 
         canvas.addEventListener('pointerdown', (e) => {
-            if (isTopRightEdgeSwipe) return;
             ensureAudioReady();
-            isPointerActive = true;
-            const rect = canvas.getBoundingClientRect();
-            touchStartY = e.clientY - rect.top;
+            if (!isRunning) toggleSystem();
+            document.getElementById('instructionOverlay')?.classList.add('opacity-0');
+
+            rawPointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
             try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-            document.getElementById('instructionOverlay').classList.add('opacity-0');
-            handlePointerMove(e);
+
+            // 2 Jari: Mulai deteksi Pinch-Out (masuk Full View) atau Pinch-In (keluar Full View)
+            if (rawPointers.size === 2) {
+                const pts = Array.from(rawPointers.values());
+                initialPinchDist = getTouchDistance(pts[0], pts[1]);
+                return;
+            }
+
+            const rect = canvas.getBoundingClientRect();
+            const relX = e.clientX - rect.left;
+            const relY = e.clientY - rect.top;
+
+            // Cek apakah sentuhan dimulai di sudut kanan atas batas kanvas saat Full View
+            if (isFullscreen && rawPointers.size === 1) {
+                const inTopRightZone = (relX >= rect.width - 65) && (relY <= Math.max(130, rect.height * 0.38));
+                if (inTopRightZone) {
+                    isEdgeSwipeGesture = true;
+                    swipeStartX = e.clientX;
+                    swipeStartY = e.clientY;
+                    return;
+                }
+            }
+
+            triggerTouchAudio(e.pointerId, relX, relY, true);
         });
 
         canvas.addEventListener('pointermove', (e) => {
-            if (isPointerActive && !isTopRightEdgeSwipe) handlePointerMove(e);
+            if (!rawPointers.has(e.pointerId)) return;
+            rawPointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+
+            // Gesture 2 Jari (Pinch-Out / Pinch-In) - Berlaku di Portrait maupun Landscape
+            if (rawPointers.size === 2 && initialPinchDist !== null) {
+                const pts = Array.from(rawPointers.values());
+                const currentDist = getTouchDistance(pts[0], pts[1]);
+                const delta = currentDist - initialPinchDist;
+
+                if (!isFullscreen && delta > 50) {
+                    enterFullscreen();
+                    initialPinchDist = currentDist;
+                } else if (isFullscreen && delta < -50) {
+                    exitFullscreen();
+                    initialPinchDist = currentDist;
+                }
+                return;
+            }
+
+            // Gesture Swipe Kiri dari sudut kanan atas batas kanvas untuk membuka menu
+            if (isEdgeSwipeGesture && swipeStartX !== null) {
+                const dx = e.clientX - swipeStartX;
+                const dy = Math.abs(e.clientY - swipeStartY);
+                if (dx < -40 && dy < 85) {
+                    openDrawer();
+                    isEdgeSwipeGesture = false;
+                    swipeStartX = null;
+                }
+                return;
+            }
+
+            const rect = canvas.getBoundingClientRect();
+            triggerTouchAudio(e.pointerId, e.clientX - rect.left, e.clientY - rect.top, false);
         });
 
-        const releasePointer = (e) => {
-            if (isPointerActive) {
-                isPointerActive = false;
-                activeKeyIndex = -1;
-                touchStartY = null;
-                try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
-                recordLoopEvent(false, 0, 0);
-                updateAudio();
+        const handlePointerRelease = (e) => {
+            rawPointers.delete(e.pointerId);
+            if (rawPointers.size < 2) {
+                initialPinchDist = null;
             }
+            if (rawPointers.size === 0) {
+                isEdgeSwipeGesture = false;
+                swipeStartX = null;
+            }
+            try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+            releaseTouchAudio(e.pointerId);
         };
 
-        canvas.addEventListener('pointerup', releasePointer);
-        canvas.addEventListener('pointercancel', releasePointer);
+        canvas.addEventListener('pointerup', handlePointerRelease);
+        canvas.addEventListener('pointercancel', handlePointerRelease);
 
-        // Multi-touch Pinch-out & Top-Right Canvas Edge Swipe
-        canvas.addEventListener('touchstart', (e) => {
-            const rect = canvas.getBoundingClientRect();
-            if (e.touches.length === 2) {
-                const dx = e.touches[0].clientX - e.touches[1].clientX;
-                const dy = e.touches[0].clientY - e.touches[1].clientY;
-                initialPinchDist = Math.hypot(dx, dy);
-                isPointerActive = false;
-                updateAudio();
-            } else if (e.touches.length === 1 && isFullscreen) {
-                const tx = e.touches[0].clientX - rect.left;
-                const ty = e.touches[0].clientY - rect.top;
-                // Trigger strictly from top-right border of canvas (right 60px, top 38%)
-                if (tx >= rect.width - 60 && ty <= rect.height * 0.38) {
-                    isTopRightEdgeSwipe = true;
-                    edgeSwipeStartX = e.touches[0].clientX;
-                    edgeSwipeStartY = e.touches[0].clientY;
-                    isPointerActive = false;
-                    updateAudio();
-                } else {
-                    isTopRightEdgeSwipe = false;
+        // Swipe ke kanan di dalam Drawer untuk menutup menu
+        const controlPanelEl = document.getElementById('controlPanel');
+        let drawerSwipeX = null;
+        controlPanelEl.addEventListener('touchstart', (e) => {
+            if (isFullscreen && isDrawerOpen && e.touches.length === 1) {
+                drawerSwipeX = e.touches[0].clientX;
+            }
+        }, { passive: true });
+
+        controlPanelEl.addEventListener('touchmove', (e) => {
+            if (drawerSwipeX !== null && e.touches.length === 1) {
+                const dx = e.touches[0].clientX - drawerSwipeX;
+                if (dx > 55) {
+                    closeDrawer();
+                    drawerSwipeX = null;
                 }
             }
         }, { passive: true });
 
-        canvas.addEventListener('touchmove', (e) => {
-            if (e.touches.length === 2 && initialPinchDist > 0) {
-                const dx = e.touches[0].clientX - e.touches[1].clientX;
-                const dy = e.touches[0].clientY - e.touches[1].clientY;
-                const currentDist = Math.hypot(dx, dy);
-                if (currentDist - initialPinchDist > 55 && !isFullscreen) {
-                    enterFullscreen();
-                    initialPinchDist = 0;
-                }
-            } else if (e.touches.length === 1 && isTopRightEdgeSwipe) {
-                const deltaX = edgeSwipeStartX - e.touches[0].clientX;
-                if (deltaX > 45) {
-                    openDrawer();
-                    isTopRightEdgeSwipe = false;
-                }
-            }
+        controlPanelEl.addEventListener('touchend', () => {
+            drawerSwipeX = null;
         }, { passive: true });
 
-        canvas.addEventListener('touchend', () => {
-            initialPinchDist = 0;
-            isTopRightEdgeSwipe = false;
+        // --- Sliders Listeners ---
+        document.getElementById('instrumentSlider').addEventListener('input', e => {
+            currentInstrumentIndex = parseInt(e.target.value);
+            document.getElementById('instrumentDisplay').innerText = instruments[currentInstrumentIndex].split(' ')[0];
+            activeTouches.forEach(t => updateTouchVoices(t, true));
         });
 
-        // Handle Orientation Change & Resize
+        document.getElementById('baseKeySlider').addEventListener('input', e => {
+            currentBaseKeyIndex = parseInt(e.target.value);
+            document.getElementById('baseKeyDisplay').innerText = noteNames[currentBaseKeyIndex];
+            generateScaleNotes();
+        });
+
+        document.getElementById('scaleSlider').addEventListener('input', e => {
+            currentScaleIndex = parseInt(e.target.value);
+            document.getElementById('scaleDisplay').innerText = musicalScales[currentScaleIndex].name;
+            generateScaleNotes();
+        });
+
+        document.getElementById('chordSlider').addEventListener('input', e => {
+            currentChordIndex = parseInt(e.target.value);
+            document.getElementById('chordDisplayHeader').innerText = chords[currentChordIndex].name;
+            activeTouches.forEach(t => updateTouchVoices(t, false));
+        });
+
+        document.getElementById('octaveZoomSlider').addEventListener('input', e => {
+            octaveCount = parseInt(e.target.value);
+            document.getElementById('octaveZoomDisplay').innerText = `${octaveCount} Oktaf`;
+            generateScaleNotes();
+        });
+
+        document.getElementById('transposeSlider').addEventListener('input', e => {
+            octaveTranspose = parseInt(e.target.value);
+            const prefix = octaveTranspose > 0 ? '+' : '';
+            document.getElementById('transposeDisplay').innerText = `${prefix}${octaveTranspose} Oct`;
+            generateScaleNotes();
+        });
+
+        document.getElementById('bpmSlider').addEventListener('input', e => {
+            metronomeBpm = parseInt(e.target.value);
+            document.getElementById('bpmDisplay').innerText = `${metronomeBpm} BPM`;
+            if (isMetronomeOn) {
+                startMetronomeLoop();
+            }
+        });
+
+        document.getElementById('eqLowSlider').addEventListener('input', e => {
+            eqLowGain = parseInt(e.target.value);
+            const prefix = eqLowGain > 0 ? '+' : '';
+            document.getElementById('eqLowDisplay').innerText = `${prefix}${eqLowGain} dB`;
+            if (eqLowFilter && audioCtx) eqLowFilter.gain.setTargetAtTime(eqLowGain, audioCtx.currentTime, 0.02);
+        });
+
+        document.getElementById('eqMidSlider').addEventListener('input', e => {
+            eqMidGain = parseInt(e.target.value);
+            const prefix = eqMidGain > 0 ? '+' : '';
+            document.getElementById('eqMidDisplay').innerText = `${prefix}${eqMidGain} dB`;
+            if (eqMidFilter && audioCtx) eqMidFilter.gain.setTargetAtTime(eqMidGain, audioCtx.currentTime, 0.02);
+        });
+
+        document.getElementById('eqHighSlider').addEventListener('input', e => {
+            eqHighGain = parseInt(e.target.value);
+            const prefix = eqHighGain > 0 ? '+' : '';
+            document.getElementById('eqHighDisplay').innerText = `${prefix}${eqHighGain} dB`;
+            if (eqHighFilter && audioCtx) eqHighFilter.gain.setTargetAtTime(eqHighGain, audioCtx.currentTime, 0.02);
+        });
+
         function handleViewportUpdate() {
             resizeCanvas();
-            initAllWavySliders();
+            wavySliders.forEach(s => s.resize());
         }
 
         window.addEventListener('load', () => {
+            initWavySliders();
             handleViewportUpdate();
             animate();
-            animateWavySliders();
         });
         window.addEventListener('resize', handleViewportUpdate);
         window.addEventListener('orientationchange', () => {
+            setTimeout(handleViewportUpdate, 150);
+        });
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Harmonic Visualizer v2.2</title>
+    
+    <!-- PWA & Mobile Meta Tags -->
+    <meta name="theme-color" content="#141218">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Harmonic M3E">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts & Material Symbols (Expressive Rounded) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Text:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Google Sans Text"', '"Google Sans"', 'sans-serif'],
+                        display: ['"Google Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        m3: {
+                            bg: '#141218',
+                            surface: '#211F26',
+                            surfaceHigh: '#2B2930',
+                            surfaceHighest: '#36343B',
+                            primary: '#D0BCFF',
+                            onPrimary: '#381E72',
+                            primaryContainer: '#4F378B',
+                            onPrimaryContainer: '#EADDFF',
+                            secondary: '#CCC2DC',
+                            onSecondary: '#332D41',
+                            secondaryContainer: '#4A4458',
+                            onSecondaryContainer: '#E8DEF8',
+                            tertiary: '#EFB8C8',
+                            onTertiary: '#492532',
+                            tertiaryContainer: '#633B48',
+                            onTertiaryContainer: '#FFD8E4',
+                            error: '#F2B8B5',
+                            onError: '#601410',
+                            outline: '#938F99',
+                            outlineVariant: '#49454F'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { 
+            box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            background-color: #141218;
+            color: #E6E1E5;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .material-symbols-rounded {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+
+        /* M3E Wavy Slider Styling - Tanpa kotak transparan pada thumb */
+        .wavy-slider-wrapper {
+            position: relative;
+            width: 100%;
+            height: 24px;
+            display: flex;
+            align-items: center;
+        }
+
+        .wavy-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .m3e-wavy-input {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 24px;
+            background: transparent !important;
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
+            position: relative;
+            z-index: 2;
+            cursor: pointer;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .m3e-wavy-input::-webkit-slider-runnable-track {
+            -webkit-appearance: none;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        .m3e-wavy-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .m3e-wavy-input::-moz-range-track {
+            background: transparent !important;
+            border: none !important;
+        }
+        .m3e-wavy-input::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        /* State Layers */
+        .m3-state-layer {
+            position: relative;
+            overflow: hidden;
+        }
+        .m3-state-layer::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: currentColor;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+        .m3-state-layer:hover::after { opacity: 0.08; }
+        .m3-state-layer:active::after { opacity: 0.12; }
+
+        /* Canvas Container */
+        #simCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            touch-action: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* Landscape Optimization (Tanpa Full View agar rapi & tidak bertumpuk) */
+        @media (orientation: landscape) and (max-height: 560px) {
+            body:not(.is-fullscreen) #appMainContainer {
+                padding: 6px 10px;
+                gap: 6px;
+            }
+            body:not(.is-fullscreen) #mainHeader {
+                padding: 4px 12px;
+                border-radius: 16px;
+            }
+            body:not(.is-fullscreen) #controlPanel {
+                padding: 6px 8px;
+                border-radius: 16px;
+                max-height: 112px;
+                overflow-y: auto;
+            }
+            body:not(.is-fullscreen) #controlGrid {
+                grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+                gap: 6px !important;
+            }
+            body:not(.is-fullscreen) .slider-card {
+                padding: 4px 8px !important;
+                border-radius: 12px !important;
+                gap: 1px !important;
+            }
+            body:not(.is-fullscreen) .wavy-slider-wrapper,
+            body:not(.is-fullscreen) .m3e-wavy-input {
+                height: 18px;
+            }
+            body:not(.is-fullscreen) #canvasSection {
+                border-radius: 16px;
+            }
+        }
+
+        /* Fullscreen Mode Transitions: ZERO Floating Elements */
+        body.is-fullscreen #mainHeader {
+            display: none !important;
+        }
+        body.is-fullscreen #appMainContainer {
+            padding: 0 !important;
+            gap: 0 !important;
+        }
+        body.is-fullscreen #canvasSection {
+            border-radius: 0 !important;
+            border: none !important;
+            width: 100vw !important;
+            height: 100dvh !important;
+        }
+        body.is-fullscreen #canvasAxisLabels {
+            display: none !important;
+        }
+
+        /* Slide-over Control Panel in Fullscreen (Portrait & Landscape) */
+        body.is-fullscreen #controlPanel {
+            position: fixed;
+            top: 10px;
+            bottom: 10px;
+            right: 10px;
+            width: min(330px, 84vw);
+            max-height: none !important;
+            z-index: 60;
+            transform: translateX(calc(100% + 28px));
+            transition: transform 0.32s cubic-bezier(0.2, 0, 0, 1);
+            background-color: rgba(33, 31, 38, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(208, 188, 255, 0.25);
+            box-shadow: -8px 0 32px rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            overflow-y: auto;
+            padding: 14px;
+            border-radius: 24px;
+            pointer-events: auto;
+        }
+        body.is-fullscreen.drawer-open #controlPanel {
+            transform: translateX(0);
+        }
+        body.is-fullscreen #controlGrid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+        }
+    </style>
+</head>
+<body id="appMainContainer" class="selection:bg-m3-primary selection:text-m3-onPrimary flex flex-col h-[100dvh] p-2 sm:p-4 gap-2 sm:gap-3">
+
+    <!-- HEADER -->
+    <header id="mainHeader" class="bg-m3-surface rounded-[20px] sm:rounded-[28px] px-3 py-2 sm:px-5 sm:py-2.5 flex justify-between items-center gap-2 shrink-0 shadow-sm">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div class="w-8 h-8 sm:w-10 sm:h-10 bg-m3-primaryContainer text-m3-onPrimaryContainer rounded-[12px] sm:rounded-[16px] flex items-center justify-center shrink-0">
+                <span class="material-symbols-rounded text-lg sm:text-xl">graphic_eq</span>
+            </div>
+            <div class="truncate">
+                <h1 class="font-display text-sm sm:text-lg font-medium tracking-tight text-m3-primary leading-tight truncate">Harmonic Engine</h1>
+                <p class="text-[10px] font-medium text-m3-outline hidden sm:block">M3 Expressive v2.2</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <!-- Note & Freq Chip -->
+            <div class="flex items-center gap-1 bg-m3-surfaceHighest px-2 py-1 rounded-xl text-[11px] sm:text-xs font-medium text-m3-primary">
+                <span id="noteDisplay">C3</span>
+                <span class="text-m3-outline">•</span>
+                <span id="freqDisplay">130 Hz</span>
+            </div>
+
+            <!-- Piano Keys Toggle -->
+            <button id="keysToggleBtn" class="m3-state-layer flex items-center justify-center gap-1 bg-m3-surfaceHigh text-m3-secondary px-2.5 py-1.5 rounded-full font-medium text-[11px] sm:text-xs border border-m3-outlineVariant/30" title="Tuts Putih Transparan">
+                <span class="material-symbols-rounded text-[16px]">piano</span>
+                <span id="keysText" class="hidden md:inline">Tuts: Off</span>
+            </button>
+
+            <!-- Metronome Toggle -->
+            <button id="metroHeaderBtn" class="m3-state-layer flex items-center justify-center gap-1 bg-m3-surfaceHigh text-m3-secondary px-2.5 py-1.5 rounded-full font-medium text-[11px] sm:text-xs border border-m3-outlineVariant/30" title="Metronome">
+                <span class="material-symbols-rounded text-[16px]">timer</span>
+                <span id="metroHeaderText" class="hidden md:inline">Metro: Off</span>
+            </button>
+
+            <!-- Looper Toggle -->
+            <button id="looperBtn" class="m3-state-layer flex items-center justify-center gap-1 bg-m3-surfaceHigh text-m3-secondary px-2.5 py-1.5 rounded-full font-medium text-[11px] sm:text-xs border border-m3-outlineVariant/30" title="Looper">
+                <span class="material-symbols-rounded text-[16px]" id="looperIcon">loop</span>
+                <span id="looperText" class="hidden md:inline">Loop</span>
+            </button>
+
+            <!-- Record MP3 -->
+            <button id="recordBtn" class="m3-state-layer hidden items-center justify-center gap-1 bg-m3-error text-m3-onError px-2.5 py-1.5 rounded-full font-medium text-[11px] sm:text-xs shadow-sm">
+                <span class="material-symbols-rounded text-[16px]" id="recordIcon">mic</span>
+                <span id="recordText" class="hidden sm:inline">Rekam</span>
+            </button>
+            
+            <!-- Main Audio Power Button -->
+            <button id="powerBtn" class="m3-state-layer flex items-center justify-center gap-1 bg-m3-primary text-m3-onPrimary px-3.5 py-1.5 sm:px-5 sm:py-2 rounded-full font-medium text-xs sm:text-sm shadow-md">
+                <span class="material-symbols-rounded text-base sm:text-lg" id="powerIcon">play_arrow</span>
+                <span id="powerText">Mulai</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTROL PANEL (Also doubles as slide-over drawer in Fullscreen) -->
+    <div id="controlPanel" class="bg-m3-surface rounded-[20px] sm:rounded-[26px] p-2.5 sm:p-3.5 shrink-0 shadow-sm">
+        
+        <!-- Drawer Header (Hanya muncul saat Full View) -->
+        <div id="drawerHeader" class="hidden justify-between items-center pb-2.5 mb-2.5 border-b border-m3-outlineVariant/30">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-rounded text-m3-primary text-lg">tune</span>
+                <span class="font-display font-medium text-xs text-m3-primary">Kontrol Cepat</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button id="drawerKeysBtn" class="bg-m3-surfaceHighest text-m3-secondary px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1">
+                    <span class="material-symbols-rounded text-sm">piano</span>
+                    <span>Tuts</span>
+                </button>
+                <button id="drawerMetroBtn" class="bg-m3-surfaceHighest text-m3-secondary px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1">
+                    <span class="material-symbols-rounded text-sm">timer</span>
+                    <span>Metro</span>
+                </button>
+                <button id="drawerLooperBtn" class="bg-m3-surfaceHighest text-m3-secondary px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1">
+                    <span class="material-symbols-rounded text-sm">loop</span>
+                    <span>Loop</span>
+                </button>
+                <button id="exitFullscreenBtn" class="bg-m3-error text-m3-onError px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1">
+                    <span class="material-symbols-rounded text-sm">fullscreen_exit</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="controlGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
+            
+            <!-- Slider 1: Instrument -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">Instrumen</span>
+                    <span id="instrumentDisplay" class="text-m3-primary font-bold">Biola</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-instrumentSlider"></canvas>
+                    <input type="range" id="instrumentSlider" min="0" max="2" value="0" class="m3e-wavy-input" data-color="#D0BCFF">
+                </div>
+            </div>
+
+            <!-- Slider 2: Base Key -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">Nada Dasar</span>
+                    <span id="baseKeyDisplay" class="text-m3-primary font-bold">C</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-baseKeySlider"></canvas>
+                    <input type="range" id="baseKeySlider" min="0" max="11" value="0" class="m3e-wavy-input" data-color="#D0BCFF">
+                </div>
+            </div>
+
+            <!-- Slider 3: Scale -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">Tangga Nada</span>
+                    <span id="scaleDisplay" class="text-m3-tertiary font-bold truncate max-w-[78px]">Chromatic</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-scaleSlider"></canvas>
+                    <input type="range" id="scaleSlider" min="0" max="11" value="0" class="m3e-wavy-input" data-color="#EFB8C8">
+                </div>
+            </div>
+
+            <!-- Slider 4: Chord -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">Jenis Akor</span>
+                    <span id="chordDisplayHeader" class="text-m3-tertiary font-bold truncate max-w-[78px]">Unison</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-chordSlider"></canvas>
+                    <input type="range" id="chordSlider" min="0" max="6" value="0" class="m3e-wavy-input" data-color="#EFB8C8">
+                </div>
+            </div>
+
+            <!-- Slider 5: Zoom Oktaf -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">Zoom Oktaf</span>
+                    <span id="octaveZoomDisplay" class="text-m3-primary font-bold">2 Oktaf</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-octaveZoomSlider"></canvas>
+                    <input type="range" id="octaveZoomSlider" min="1" max="4" value="2" class="m3e-wavy-input" data-color="#D0BCFF">
+                </div>
+            </div>
+
+            <!-- Slider 6: Transpose Oktaf (+ dan -) -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">Transpose</span>
+                    <span id="transposeDisplay" class="text-m3-primary font-bold">0 Oct</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-transposeSlider"></canvas>
+                    <input type="range" id="transposeSlider" min="-2" max="2" value="0" class="m3e-wavy-input" data-color="#D0BCFF">
+                </div>
+            </div>
+
+            <!-- Slider 7: Metronome BPM (Tanpa tombol On/Off di box panel) -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">Metronome</span>
+                    <span id="bpmDisplay" class="text-m3-tertiary font-bold">120 BPM</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-bpmSlider"></canvas>
+                    <input type="range" id="bpmSlider" min="40" max="220" value="120" class="m3e-wavy-input" data-color="#EFB8C8">
+                </div>
+            </div>
+
+            <!-- Slider 8: EQ Low -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">EQ Low</span>
+                    <span id="eqLowDisplay" class="text-m3-primary font-bold">0 dB</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-eqLowSlider"></canvas>
+                    <input type="range" id="eqLowSlider" min="-12" max="12" value="0" class="m3e-wavy-input" data-color="#D0BCFF">
+                </div>
+            </div>
+
+            <!-- Slider 9: EQ Mid -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">EQ Mid</span>
+                    <span id="eqMidDisplay" class="text-m3-tertiary font-bold">0 dB</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-eqMidSlider"></canvas>
+                    <input type="range" id="eqMidSlider" min="-12" max="12" value="0" class="m3e-wavy-input" data-color="#EFB8C8">
+                </div>
+            </div>
+
+            <!-- Slider 10: EQ High -->
+            <div class="slider-card bg-m3-surfaceHigh px-3 py-2 rounded-2xl flex flex-col gap-1">
+                <div class="flex justify-between items-center text-[11px] sm:text-xs font-medium text-m3-onSurface px-0.5">
+                    <span class="text-m3-secondary">EQ High</span>
+                    <span id="eqHighDisplay" class="text-m3-primary font-bold">0 dB</span>
+                </div>
+                <div class="wavy-slider-wrapper">
+                    <canvas class="wavy-canvas" id="wavy-eqHighSlider"></canvas>
+                    <input type="range" id="eqHighSlider" min="-12" max="12" value="0" class="m3e-wavy-input" data-color="#D0BCFF">
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Hint di dalam drawer fullscreen -->
+        <div id="drawerFooterHint" class="hidden pt-2.5 mt-2.5 border-t border-m3-outlineVariant/30 text-[10px] text-m3-outline text-center">
+            Geser ke kanan untuk menutup menu • Pinch-in di kanvas untuk keluar Full View
+        </div>
+    </div>
+
+    <!-- VISUALIZER CANVAS (Fills Remaining Space) -->
+    <section id="canvasSection" class="bg-m3-surface rounded-[22px] sm:rounded-[28px] relative overflow-hidden flex-1 shadow-sm border border-m3-surfaceHighest/30 transition-all duration-300">
+        
+        <div id="instructionOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-m3-bg/70 backdrop-blur-sm z-20 transition-opacity duration-300 pointer-events-none px-4">
+            <div class="bg-m3-surfaceHigh px-5 py-3.5 rounded-[22px] flex flex-col items-center gap-1.5 shadow-lg border border-m3-outlineVariant/30 text-center">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-rounded text-2xl text-m3-primary animate-bounce">touch_app</span>
+                    <p class="font-display font-medium text-m3-onSurface text-xs sm:text-sm">Sentuh Kanvas Untuk Memainkan Suara</p>
+                </div>
+                <p class="text-[10px] text-m3-outline">Pinch-out Full View • Pinch-in Keluar • Swipe kanan atas untuk menu</p>
+            </div>
+        </div>
+
+        <!-- Canvas Element -->
+        <canvas id="simCanvas" class="w-full h-full"></canvas>
+
+        <!-- Axis Labels (Otomatis hilang total saat Full View) -->
+        <div id="canvasAxisLabels" class="absolute bottom-2 left-3 right-3 flex justify-between text-[10px] font-medium text-m3-outline pointer-events-none z-10">
+            <span id="xAxisLeftLabel" class="bg-m3-surfaceHighest/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-m3-primary">Rendah (C3)</span>
+            <span id="xAxisRightLabel" class="bg-m3-surfaceHighest/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-m3-tertiary">Tinggi (C5)</span>
+        </div>
+    </section>
+
+    <!-- Backdrop saat Drawer Fullscreen Terbuka -->
+    <div id="drawerBackdrop" class="hidden fixed inset-0 bg-black/40 backdrop-blur-[2px] z-50 transition-opacity"></div>
+
+    <!-- MAIN ENGINE SCRIPT -->
+    <script>
+        // --- Music Configuration ---
+        const noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+        const chords = [
+            { name: "Unison", intervals: [0] },
+            { name: "Power 5th", intervals: [0, 7] },
+            { name: "Minor", intervals: [0, 3, 7] },
+            { name: "Major", intervals: [0, 4, 7] },
+            { name: "Sus4", intervals: [0, 5, 7] },
+            { name: "Major 7th", intervals: [0, 4, 7, 11] },
+            { name: "Minor 7th", intervals: [0, 3, 7, 10] }
+        ];
+        const musicalScales = [
+            { name: "Chromatic", intervals: [0,1,2,3,4,5,6,7,8,9,10,11] },
+            { name: "Major", intervals: [0, 2, 4, 5, 7, 9, 11] },
+            { name: "Minor", intervals: [0, 2, 3, 5, 7, 8, 10] },
+            { name: "Dorian", intervals: [0, 2, 3, 5, 7, 9, 10] },
+            { name: "Phrygian", intervals: [0, 1, 3, 5, 7, 8, 10] },
+            { name: "Lydian", intervals: [0, 2, 4, 6, 7, 9, 11] },
+            { name: "Mixolydian", intervals: [0, 2, 4, 5, 7, 9, 10] },
+            { name: "Locrian", intervals: [0, 1, 3, 5, 6, 8, 10] },
+            { name: "Phr. Dominant", intervals: [0, 1, 4, 5, 7, 8, 10] },
+            { name: "Javanese", intervals: [0, 4, 5, 7, 11] },
+            { name: "Penta Major", intervals: [0, 2, 4, 7, 9] },
+            { name: "Penta Minor", intervals: [0, 3, 5, 7, 10] }
+        ];
+
+        const particleColors = [
+            '#FF007F', '#00F0FF', '#39FF14', '#FFD700',
+            '#FF5E00', '#BF00FF', '#00FFFF', '#FF1493'
+        ];
+        const instruments = ['Biola Gesek', 'Kalimba', 'Saxophone'];
+
+        // --- States ---
+        let isRunning = false;
+        let currentBaseKeyIndex = 0, currentRootMidi = 60, currentChordIndex = 0, currentScaleIndex = 0;
+        let octaveCount = 2;
+        let octaveTranspose = 0;
+        let eqLowGain = 0, eqMidGain = 0, eqHighGain = 0;
+        let availableMidiNotes = [], primaryFreq = 130;
+        let currentInstrumentIndex = 0;
+
+        // Multi-Touch Voice Registry: Map<touchId, { keyIdx, rootMidi, yExpr, x, y, lastY, slideEnergy, voices }>
+        const activeTouches = new Map();
+        const MAX_POLY_VOICES = 5;
+
+        // --- v2.2 States: Piano Keys, Fullscreen, Metronome, Looper ---
+        let showPianoKeys = false;
+        let keyGlowAlphas = [];
+        let isFullscreen = false;
+        let isDrawerOpen = false;
+
+        // Metronome States
+        let isMetronomeOn = false;
+        let metronomeBpm = 120;
+        let metronomeTimer = null;
+        let metroBeatCount = 0;
+
+        // Looper States ('idle' | 'recording' | 'playing')
+        let looperState = 'idle';
+        let loopEvents = [];
+        let loopRecordStartTime = 0;
+        let loopDuration = 0;
+        let loopPlaybackRaf = null;
+        let loopPlaybackStartTime = 0;
+        let lastLoopEventIndex = -1;
+
+        // --- Audio Context, EQ & Recording ---
+        let audioCtx = null, masterGain = null;
+        let eqLowFilter = null, eqMidFilter = null, eqHighFilter = null;
+        let mediaRecorder = null, audioChunks = [], isRecording = false, streamDestination = null;
+
+        function generateScaleNotes() {
+            availableMidiNotes = [];
+            const scale = musicalScales[currentScaleIndex].intervals;
+            const startMidi = 48 + currentBaseKeyIndex + (octaveTranspose * 12);
+            const octaveSpan = octaveCount * 12;
+            for (let i = startMidi; i <= startMidi + octaveSpan; i++) {
+                if (scale.includes(((i - startMidi) % 12 + 12) % 12)) availableMidiNotes.push(i);
+            }
+            keyGlowAlphas = new Array(availableMidiNotes.length).fill(0);
+
+            const keyName = noteNames[currentBaseKeyIndex];
+            const startOct = 3 + octaveTranspose;
+            const endOct = startOct + octaveCount;
+            const l = document.getElementById('xAxisLeftLabel');
+            const r = document.getElementById('xAxisRightLabel');
+            if (l && r) { 
+                l.innerText = `Rendah (${keyName}${startOct})`; 
+                r.innerText = `Tinggi (${keyName}${endOct})`; 
+            }
+        }
+        generateScaleNotes();
+
+        function getFreqFromMidi(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+        function getNoteName(midi) { return `${noteNames[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`; }
+
+        // --- Toggle Tuts Putih Transparan ---
+        function togglePianoKeys() {
+            showPianoKeys = !showPianoKeys;
+            activeTouches.forEach(t => { t.slideEnergy = 0; });
+            generateScaleNotes();
+
+            const btn = document.getElementById('keysToggleBtn');
+            const txt = document.getElementById('keysText');
+            const drawerBtn = document.getElementById('drawerKeysBtn');
+
+            if (showPianoKeys) {
+                btn?.classList.remove('bg-m3-surfaceHigh', 'text-m3-secondary');
+                btn?.classList.add('bg-m3-primaryContainer', 'text-m3-onPrimaryContainer', 'border-m3-primary/50');
+                if (txt) txt.innerText = 'Tuts: On';
+                if (drawerBtn) {
+                    drawerBtn.classList.remove('bg-m3-surfaceHighest', 'text-m3-secondary');
+                    drawerBtn.classList.add('bg-m3-primary', 'text-m3-onPrimary');
+                }
+            } else {
+                btn?.classList.add('bg-m3-surfaceHigh', 'text-m3-secondary');
+                btn?.classList.remove('bg-m3-primaryContainer', 'text-m3-onPrimaryContainer', 'border-m3-primary/50');
+                if (txt) txt.innerText = 'Tuts: Off';
+                if (drawerBtn) {
+                    drawerBtn.classList.add('bg-m3-surfaceHighest', 'text-m3-secondary');
+                    drawerBtn.classList.remove('bg-m3-primary', 'text-m3-onPrimary');
+                }
+            }
+        }
+        document.getElementById('keysToggleBtn')?.addEventListener('click', togglePianoKeys);
+        document.getElementById('drawerKeysBtn')?.addEventListener('click', togglePianoKeys);
+
+        // --- Metronome Engine ---
+        function playMetronomeClick() {
+            if (!audioCtx || !isMetronomeOn) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const clickGain = audioCtx.createGain();
+            const isDownbeat = (metroBeatCount % 4 === 0);
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(isDownbeat ? 1100 : 800, now);
+            osc.frequency.exponentialRampToValueAtTime(120, now + 0.045);
+
+            clickGain.gain.setValueAtTime(isDownbeat ? 0.35 : 0.2, now);
+            clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+            osc.connect(clickGain);
+            clickGain.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + 0.055);
+            metroBeatCount++;
+        }
+
+        function startMetronomeLoop() {
+            if (metronomeTimer) clearInterval(metronomeTimer);
+            metroBeatCount = 0;
+            playMetronomeClick();
+            const intervalMs = (60 / metronomeBpm) * 1000;
+            metronomeTimer = setInterval(playMetronomeClick, intervalMs);
+        }
+
+        function toggleMetronome() {
+            ensureAudioReady();
+            isMetronomeOn = !isMetronomeOn;
+            const headerBtn = document.getElementById('metroHeaderBtn');
+            const headerTxt = document.getElementById('metroHeaderText');
+            const drawerBtn = document.getElementById('drawerMetroBtn');
+
+            if (isMetronomeOn) {
+                headerBtn?.classList.remove('bg-m3-surfaceHigh', 'text-m3-secondary');
+                headerBtn?.classList.add('bg-m3-tertiaryContainer', 'text-m3-onTertiaryContainer');
+                if (headerTxt) headerTxt.innerText = 'Metro: On';
+                drawerBtn?.classList.add('bg-m3-tertiary', 'text-m3-onTertiary');
+                startMetronomeLoop();
+            } else {
+                if (metronomeTimer) clearInterval(metronomeTimer);
+                metronomeTimer = null;
+                headerBtn?.classList.add('bg-m3-surfaceHigh', 'text-m3-secondary');
+                headerBtn?.classList.remove('bg-m3-tertiaryContainer', 'text-m3-onTertiaryContainer');
+                if (headerTxt) headerTxt.innerText = 'Metro: Off';
+                drawerBtn?.classList.remove('bg-m3-tertiary', 'text-m3-onTertiary');
+            }
+        }
+        document.getElementById('metroHeaderBtn')?.addEventListener('click', toggleMetronome);
+        document.getElementById('drawerMetroBtn')?.addEventListener('click', toggleMetronome);
+
+        // --- Looper Engine ---
+        function updateLooperUI() {
+            const btn = document.getElementById('looperBtn');
+            const icon = document.getElementById('looperIcon');
+            const txt = document.getElementById('looperText');
+            const drawerBtn = document.getElementById('drawerLooperBtn');
+
+            btn?.classList.remove('bg-m3-surfaceHigh', 'text-m3-secondary', 'bg-m3-error', 'text-m3-onError', 'bg-m3-primaryContainer', 'text-m3-onPrimaryContainer');
+            drawerBtn?.classList.remove('bg-m3-surfaceHighest', 'text-m3-secondary', 'bg-m3-error', 'text-m3-onError', 'bg-m3-primary', 'text-m3-onPrimary');
+
+            if (looperState === 'idle') {
+                btn?.classList.add('bg-m3-surfaceHigh', 'text-m3-secondary');
+                drawerBtn?.classList.add('bg-m3-surfaceHighest', 'text-m3-secondary');
+                if (icon) icon.innerText = 'loop';
+                if (txt) txt.innerText = 'Loop';
+            } else if (looperState === 'recording') {
+                btn?.classList.add('bg-m3-error', 'text-m3-onError');
+                drawerBtn?.classList.add('bg-m3-error', 'text-m3-onError');
+                if (icon) icon.innerText = 'fiber_manual_record';
+                if (txt) txt.innerText = 'Rec Loop';
+            } else if (looperState === 'playing') {
+                btn?.classList.add('bg-m3-primaryContainer', 'text-m3-onPrimaryContainer');
+                drawerBtn?.classList.add('bg-m3-primary', 'text-m3-onPrimary');
+                if (icon) icon.innerText = 'stop';
+                if (txt) txt.innerText = 'Playing';
+            }
+        }
+
+        function runLoopPlayback() {
+            if (looperState !== 'playing' || loopEvents.length === 0 || loopDuration <= 0) return;
+            const now = performance.now();
+            const elapsed = (now - loopPlaybackStartTime) % loopDuration;
+
+            if (elapsed < 30 && lastLoopEventIndex > 0) {
+                lastLoopEventIndex = -1;
+            }
+
+            for (let i = lastLoopEventIndex + 1; i < loopEvents.length; i++) {
+                const ev = loopEvents[i];
+                if (ev.t <= elapsed) {
+                    lastLoopEventIndex = i;
+                    const loopKey = `loop_${ev.id}`;
+                    if (ev.type === 'start' || ev.type === 'move') {
+                        triggerTouchAudio(loopKey, ev.x, ev.y, ev.type === 'start', true);
+                    } else if (ev.type === 'end') {
+                        releaseTouchAudio(loopKey, true);
+                    }
+                } else {
+                    break;
+                }
+            }
+            loopPlaybackRaf = requestAnimationFrame(runLoopPlayback);
+        }
+
+        function toggleLooper() {
+            ensureAudioReady();
+            if (!isRunning) toggleSystem();
+
+            if (looperState === 'idle') {
+                looperState = 'recording';
+                loopEvents = [];
+                loopRecordStartTime = performance.now();
+            } else if (looperState === 'recording') {
+                loopDuration = Math.max(400, performance.now() - loopRecordStartTime);
+                if (loopEvents.length > 0) {
+                    looperState = 'playing';
+                    loopPlaybackStartTime = performance.now();
+                    lastLoopEventIndex = -1;
+                    runLoopPlayback();
+                } else {
+                    looperState = 'idle';
+                }
+            } else if (looperState === 'playing') {
+                looperState = 'idle';
+                if (loopPlaybackRaf) cancelAnimationFrame(loopPlaybackRaf);
+                loopEvents = [];
+                activeTouches.forEach((t, k) => {
+                    if (String(k).startsWith('loop_')) {
+                        disposeTouchVoices(t);
+                        activeTouches.delete(k);
+                    }
+                });
+            }
+            updateLooperUI();
+        }
+        document.getElementById('looperBtn')?.addEventListener('click', toggleLooper);
+        document.getElementById('drawerLooperBtn')?.addEventListener('click', toggleLooper);
+
+        // --- Fullscreen & Drawer Controls ---
+        function enterFullscreen() {
+            if (isFullscreen) return;
+            isFullscreen = true;
+            document.body.classList.add('is-fullscreen');
+            document.getElementById('drawerHeader')?.classList.remove('hidden');
+            document.getElementById('drawerHeader')?.classList.add('flex');
+            document.getElementById('drawerFooterHint')?.classList.remove('hidden');
             setTimeout(handleViewportUpdate, 120);
+        }
+
+        function exitFullscreen() {
+            if (!isFullscreen) return;
+            isFullscreen = false;
+            closeDrawer();
+            document.body.classList.remove('is-fullscreen');
+            document.getElementById('drawerHeader')?.classList.add('hidden');
+            document.getElementById('drawerHeader')?.classList.remove('flex');
+            document.getElementById('drawerFooterHint')?.classList.add('hidden');
+            setTimeout(handleViewportUpdate, 120);
+        }
+
+        function openDrawer() {
+            if (!isFullscreen) return;
+            isDrawerOpen = true;
+            document.body.classList.add('drawer-open');
+            document.getElementById('drawerBackdrop')?.classList.remove('hidden');
+            setTimeout(() => wavySliders.forEach(s => s.resize()), 60);
+        }
+
+        function closeDrawer() {
+            isDrawerOpen = false;
+            document.body.classList.remove('drawer-open');
+            document.getElementById('drawerBackdrop')?.classList.add('hidden');
+        }
+
+        document.getElementById('exitFullscreenBtn')?.addEventListener('click', exitFullscreen);
+        document.getElementById('drawerBackdrop')?.addEventListener('click', closeDrawer);
+
+        // --- Web Audio Unlock & EQ Chain ---
+        function ensureAudioReady() {
+            if (!audioCtx) {
+                const AudioClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioClass();
+
+                eqLowFilter = audioCtx.createBiquadFilter();
+                eqLowFilter.type = 'lowshelf';
+                eqLowFilter.frequency.setValueAtTime(220, audioCtx.currentTime);
+                eqLowFilter.gain.setValueAtTime(eqLowGain, audioCtx.currentTime);
+
+                eqMidFilter = audioCtx.createBiquadFilter();
+                eqMidFilter.type = 'peaking';
+                eqMidFilter.frequency.setValueAtTime(1100, audioCtx.currentTime);
+                eqMidFilter.Q.setValueAtTime(1.1, audioCtx.currentTime);
+                eqMidFilter.gain.setValueAtTime(eqMidGain, audioCtx.currentTime);
+
+                eqHighFilter = audioCtx.createBiquadFilter();
+                eqHighFilter.type = 'highshelf';
+                eqHighFilter.frequency.setValueAtTime(3800, audioCtx.currentTime);
+                eqHighFilter.gain.setValueAtTime(eqHighGain, audioCtx.currentTime);
+
+                masterGain = audioCtx.createGain();
+                masterGain.gain.setValueAtTime(0.55, audioCtx.currentTime);
+
+                eqLowFilter.connect(eqMidFilter);
+                eqMidFilter.connect(eqHighFilter);
+                eqHighFilter.connect(masterGain);
+                masterGain.connect(audioCtx.destination);
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            try {
+                const buffer = audioCtx.createBuffer(1, 1, 22050);
+                const source = audioCtx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(audioCtx.destination);
+                source.start(0);
+            } catch (e) {}
+        }
+
+        function createVoice() {
+            const osc = audioCtx.createOscillator();
+            const subOsc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            const gainNode = audioCtx.createGain();
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+
+            osc.connect(filter);
+            subOsc.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(eqLowFilter);
+            osc.start();
+            subOsc.start();
+
+            return { osc, subOsc, filter, gainNode };
+        }
+
+        function disposeTouchVoices(touchObj) {
+            if (!touchObj || !touchObj.voices) return;
+            const now = audioCtx ? audioCtx.currentTime : 0;
+            touchObj.voices.forEach(v => {
+                try {
+                    v.gainNode.gain.cancelScheduledValues(now);
+                    v.gainNode.gain.setTargetAtTime(0, now, 0.045);
+                    setTimeout(() => {
+                        try {
+                            v.osc.stop();
+                            v.subOsc.stop();
+                            v.osc.disconnect();
+                            v.subOsc.disconnect();
+                        } catch (e) {}
+                    }, 160);
+                } catch (e) {}
+            });
+            touchObj.voices = [];
+        }
+
+        function updateTouchVoices(touchObj, isNewNote) {
+            if (!audioCtx || !touchObj) return;
+            const chord = chords[currentChordIndex];
+            const targetNotes = chord.intervals.map(inv => touchObj.rootMidi + inv);
+            const freqs = targetNotes.map(getFreqFromMidi);
+            primaryFreq = freqs[0];
+            currentRootMidi = touchObj.rootMidi;
+
+            document.getElementById('noteDisplay').innerText = getNoteName(touchObj.rootMidi);
+            document.getElementById('freqDisplay').innerText = Math.round(primaryFreq) + ' Hz';
+
+            while (touchObj.voices.length < targetNotes.length) {
+                touchObj.voices.push(createVoice());
+            }
+            while (touchObj.voices.length > targetNotes.length) {
+                const v = touchObj.voices.pop();
+                v.gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
+                setTimeout(() => {
+                    try {
+                        v.osc.stop();
+                        v.subOsc.stop();
+                        v.osc.disconnect();
+                        v.subOsc.disconnect();
+                    } catch (e) {}
+                }, 150);
+            }
+
+            const polyScale = 1 / Math.sqrt(Math.max(1, activeTouches.size));
+            const targetVol = (0.72 / targetNotes.length) * polyScale;
+            const now = audioCtx.currentTime;
+
+            touchObj.voices.forEach((v, i) => {
+                const f = freqs[i];
+                v.osc.frequency.setTargetAtTime(f, now, 0.02);
+
+                if (currentInstrumentIndex === 0) {
+                    // --- INSTRUMEN 0: BIOLA GESEK (VIBRATO) ---
+                    v.osc.type = 'sawtooth';
+                    v.subOsc.type = 'sine';
+                    const vibrato = Math.sin(now * 5.5 * Math.PI * 2) * (f * 0.015);
+                    v.osc.frequency.setTargetAtTime(f + vibrato, now, 0.02);
+                    v.subOsc.frequency.setTargetAtTime(f * 0.5, now, 0.02);
+
+                    v.filter.type = 'lowpass';
+                    const violinCutoff = Math.min(6500, Math.max(400, f * (1.8 + touchObj.yExpr * 3.5)));
+                    v.filter.frequency.setTargetAtTime(violinCutoff, now, 0.04);
+                    v.gainNode.gain.setTargetAtTime(targetVol * 0.85, now, 0.05);
+
+                } else if (currentInstrumentIndex === 1) {
+                    // --- INSTRUMEN 1: KALIMBA ---
+                    v.osc.type = 'sine';
+                    v.subOsc.type = 'sine';
+                    v.subOsc.frequency.setTargetAtTime(f * 2.76, now, 0.005);
+                    v.filter.type = 'lowpass';
+
+                    if (isNewNote) {
+                        v.gainNode.gain.cancelScheduledValues(now);
+                        v.gainNode.gain.setTargetAtTime(targetVol * 2.0, now, 0.005);
+                        v.gainNode.gain.exponentialRampToValueAtTime(targetVol * 0.35, now + 0.1);
+                        v.gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+
+                        const kalimbaCutoff = Math.min(8000, Math.max(800, f * (4.5 + touchObj.yExpr * 3)));
+                        v.filter.frequency.cancelScheduledValues(now);
+                        v.filter.frequency.setTargetAtTime(kalimbaCutoff, now, 0.01);
+                    }
+
+                } else {
+                    // --- INSTRUMEN 2: SAXOPHONE (PORTAMENTO LEGATO) ---
+                    v.osc.type = 'sawtooth';
+                    v.subOsc.type = 'square';
+                    v.subOsc.frequency.setTargetAtTime(f * 1.003, now, 0.01);
+                    v.filter.type = 'lowpass';
+
+                    const saxBaseCutoff = Math.min(7000, f * (2.8 + touchObj.yExpr * 4.5));
+                    v.gainNode.gain.setTargetAtTime(targetVol * 0.9, now, 0.02);
+                    v.filter.frequency.setTargetAtTime(saxBaseCutoff, now, 0.025);
+                }
+            });
+        }
+
+        function triggerTouchAudio(touchId, x, y, isStart, isFromLoop = false) {
+            const rect = canvas.getBoundingClientRect();
+            const w = Math.max(1, rect.width);
+            const h = Math.max(1, rect.height);
+
+            const xPercent = Math.max(0, Math.min(0.9999, x / w));
+            const keyIdx = Math.floor(xPercent * availableMidiNotes.length);
+            const rootMidi = availableMidiNotes[keyIdx] || 60;
+            const yExpr = 1 - Math.max(0, Math.min(1, y / h));
+
+            if (!isFromLoop && looperState === 'recording') {
+                loopEvents.push({
+                    id: touchId,
+                    type: isStart ? 'start' : 'move',
+                    t: performance.now() - loopRecordStartTime,
+                    x, y
+                });
+            }
+
+            let tObj = activeTouches.get(touchId);
+            if (!tObj) {
+                if (activeTouches.size >= MAX_POLY_VOICES) return;
+                tObj = {
+                    keyIdx,
+                    rootMidi,
+                    yExpr,
+                    x,
+                    y,
+                    lastY: y,
+                    slideEnergy: 0,
+                    voices: []
+                };
+                activeTouches.set(touchId, tObj);
+                if (keyGlowAlphas[keyIdx] !== undefined) keyGlowAlphas[keyIdx] = 1.0;
+                updateTouchVoices(tObj, true);
+            } else {
+                const keyChanged = tObj.keyIdx !== keyIdx;
+                const dy = Math.abs(y - tObj.lastY);
+                if (dy > 1.5) {
+                    tObj.slideEnergy = Math.min(1, tObj.slideEnergy + dy * 0.018);
+                }
+                tObj.lastY = y;
+                tObj.x = x;
+                tObj.y = y;
+                tObj.yExpr = yExpr;
+
+                if (keyChanged) {
+                    tObj.keyIdx = keyIdx;
+                    tObj.rootMidi = rootMidi;
+                    if (keyGlowAlphas[keyIdx] !== undefined) keyGlowAlphas[keyIdx] = 1.0;
+                    updateTouchVoices(tObj, true);
+                } else {
+                    updateTouchVoices(tObj, false);
+                }
+            }
+        }
+
+        function releaseTouchAudio(touchId, isFromLoop = false) {
+            if (!isFromLoop && looperState === 'recording') {
+                loopEvents.push({
+                    id: touchId,
+                    type: 'end',
+                    t: performance.now() - loopRecordStartTime
+                });
+            }
+            const tObj = activeTouches.get(touchId);
+            if (tObj) {
+                disposeTouchVoices(tObj);
+                activeTouches.delete(touchId);
+            }
+        }
+
+        function toggleSystem() {
+            ensureAudioReady();
+            isRunning = !isRunning;
+            const btn = document.getElementById('powerBtn');
+            const icon = document.getElementById('powerIcon');
+            const txt = document.getElementById('powerText');
+
+            if (isRunning) {
+                btn?.classList.replace('bg-m3-primary', 'bg-m3-error');
+                btn?.classList.replace('text-m3-onPrimary', 'text-m3-onError');
+                if (icon) icon.innerText = 'stop'; 
+                if (txt) txt.innerText = 'Stop';
+                document.getElementById('instructionOverlay')?.classList.add('opacity-0');
+                document.getElementById('recordBtn')?.classList.remove('hidden');
+                document.getElementById('recordBtn')?.classList.add('flex');
+            } else {
+                btn?.classList.replace('bg-m3-error', 'bg-m3-primary');
+                btn?.classList.replace('text-m3-onError', 'text-m3-onPrimary');
+                if (icon) icon.innerText = 'play_arrow'; 
+                if (txt) txt.innerText = 'Mulai';
+                if (isRecording) toggleRecording();
+                if (isMetronomeOn) toggleMetronome();
+                document.getElementById('recordBtn')?.classList.add('hidden');
+                document.getElementById('recordBtn')?.classList.remove('flex');
+                activeTouches.forEach(t => disposeTouchVoices(t));
+                activeTouches.clear();
+                document.getElementById('instructionOverlay')?.classList.remove('opacity-0');
+            }
+        }
+        document.getElementById('powerBtn')?.addEventListener('click', toggleSystem);
+
+        function toggleRecording() {
+            if (!audioCtx) return;
+            const icon = document.getElementById('recordIcon');
+            const text = document.getElementById('recordText');
+
+            if (!isRecording) {
+                if (!streamDestination) {
+                    streamDestination = audioCtx.createMediaStreamDestination();
+                    masterGain.connect(streamDestination);
+                    mediaRecorder = new MediaRecorder(streamDestination.stream);
+                    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(audioChunks, { type: 'audio/mp3' });
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = `Harmonic_M3E_${Date.now()}.mp3`;
+                        a.click();
+                    };
+                }
+                audioChunks = [];
+                mediaRecorder.start();
+                isRecording = true;
+                if (icon) icon.innerText = 'stop_circle';
+                if (text) text.innerText = 'Merekam...';
+            } else {
+                mediaRecorder.stop();
+                isRecording = false;
+                if (icon) icon.innerText = 'mic';
+                if (text) text.innerText = 'Rekam';
+            }
+        }
+        document.getElementById('recordBtn')?.addEventListener('click', toggleRecording);
+
+        // --- WAVY SLIDER RENDERER ---
+        class WavySliderController {
+            constructor(inputEl) {
+                this.input = inputEl;
+                this.canvas = document.getElementById(`wavy-${inputEl.id}`);
+                this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
+                this.color = inputEl.dataset.color || '#D0BCFF';
+                this.phase = Math.random() * Math.PI * 2;
+                this.targetSpeed = 0.03;
+                this.currentSpeed = 0.03;
+                this.isInteracting = false;
+
+                this.input.addEventListener('input', () => {
+                    this.targetSpeed = 0.28;
+                    this.isInteracting = true;
+                    clearTimeout(this.idleTimer);
+                    this.idleTimer = setTimeout(() => {
+                        this.targetSpeed = 0.03;
+                        this.isInteracting = false;
+                    }, 180);
+                });
+                this.resize();
+            }
+
+            resize() {
+                if (!this.canvas) return;
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                if (rect.width === 0 || rect.height === 0) return;
+                const dpr = window.devicePixelRatio || 1;
+                this.canvas.width = rect.width * dpr;
+                this.canvas.height = rect.height * dpr;
+                this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                this.width = rect.width;
+                this.height = rect.height;
+            }
+
+            draw() {
+                if (!this.ctx || !this.width) return;
+                const ctx = this.ctx;
+                const w = this.width;
+                const h = this.height;
+                const cy = h / 2;
+
+                this.currentSpeed += (this.targetSpeed - this.currentSpeed) * 0.14;
+                this.phase += this.currentSpeed;
+
+                const min = parseFloat(this.input.min) || 0;
+                const max = parseFloat(this.input.max) || 100;
+                const val = parseFloat(this.input.value) || 0;
+                const ratio = Math.max(0, Math.min(1, (val - min) / (max - min)));
+
+                const pad = 9;
+                const trackW = w - pad * 2;
+                const thumbX = pad + ratio * trackW;
+
+                ctx.clearRect(0, 0, w, h);
+
+                // 1. Inactive Track (Kanan)
+                const gap = 8;
+                if (thumbX + gap < w - pad) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = 'rgba(204, 194, 220, 0.25)';
+                    ctx.lineWidth = 6;
+                    ctx.lineCap = 'round';
+                    ctx.moveTo(thumbX + gap, cy);
+                    ctx.lineTo(w - pad, cy);
+                    ctx.stroke();
+
+                    // End Stop Dot
+                    ctx.beginPath();
+                    ctx.fillStyle = this.color;
+                    ctx.arc(w - pad, cy, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 2. Active Wavy Track (Kiri)
+                if (thumbX > pad + 2) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = this.color;
+                    ctx.lineWidth = 6;
+                    ctx.lineCap = 'round';
+
+                    const amp = this.isInteracting ? 3.2 : 2.2;
+                    const freq = 0.22;
+
+                    for (let x = pad; x <= thumbX; x += 2) {
+                        const distFromThumb = thumbX - x;
+                        const taper = Math.min(1, distFromThumb / 8);
+                        const y = cy + Math.sin(x * freq - this.phase) * amp * taper;
+                        if (x === pad) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                }
+
+                // 3. Solid Tactile Dot Handle (Tanpa kotak transparan)
+                ctx.beginPath();
+                ctx.fillStyle = this.color;
+                ctx.arc(thumbX, cy, this.isInteracting ? 7.5 : 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.fillStyle = '#141218';
+                ctx.arc(thumbX, cy, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        let wavySliders = [];
+        function initWavySliders() {
+            wavySliders = Array.from(document.querySelectorAll('.m3e-wavy-input')).map(el => new WavySliderController(el));
+        }
+
+        // --- MAIN VISUALIZER CANVAS (PARTICLES + FOCUSED KEY PARTICLES + PIANO KEYS) ---
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        const container = canvas.parentElement;
+        let particles = [];
+        const PARTICLE_COUNT = 360;
+
+        function resizeCanvas() {
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            particles = [];
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 2,
+                    vy: (Math.random() - 0.5) * 2,
+                    color: particleColors[i % particleColors.length],
+                    size: Math.random() * 4.5 + 3.5
+                });
+            }
+        }
+
+        function drawPianoKeysOverlay() {
+            const numKeys = availableMidiNotes.length;
+            if (numKeys === 0) return;
+            const keyW = canvas.width / numKeys;
+            const h = canvas.height;
+
+            for (let i = 0; i < numKeys; i++) {
+                const x = i * keyW;
+                const midi = availableMidiNotes[i];
+                const isRoot = (midi % 12) === (currentBaseKeyIndex % 12);
+
+                if (keyGlowAlphas[i] > 0.01) {
+                    keyGlowAlphas[i] *= 0.92;
+                } else {
+                    keyGlowAlphas[i] = 0;
+                }
+
+                let isHeld = false;
+                activeTouches.forEach(t => {
+                    if (t.keyIdx === i) isHeld = true;
+                });
+                if (isHeld) keyGlowAlphas[i] = 1.0;
+
+                ctx.fillStyle = isRoot ? 'rgba(255, 255, 255, 0.13)' : 'rgba(255, 255, 255, 0.06)';
+                ctx.fillRect(x + 1, 0, Math.max(1, keyW - 2), h);
+
+                if (keyGlowAlphas[i] > 0.02) {
+                    const hue = (i * 28 + performance.now() * 0.08) % 360;
+                    const alpha = keyGlowAlphas[i];
+
+                    const grad = ctx.createLinearGradient(x, 0, x, h);
+                    grad.addColorStop(0, `hsla(${hue}, 100%, 65%, ${0.42 * alpha})`);
+                    grad.addColorStop(0.5, `hsla(${(hue + 50) % 360}, 100%, 60%, ${0.26 * alpha})`);
+                    grad.addColorStop(1, `hsla(${(hue + 110) % 360}, 100%, 55%, ${0.38 * alpha})`);
+
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(x + 1, 0, Math.max(1, keyW - 2), h);
+
+                    ctx.strokeStyle = `hsla(${hue}, 100%, 75%, ${0.85 * alpha})`;
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x + 1.5, 1.5, Math.max(1, keyW - 3), h - 3);
+                }
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+
+                if (keyW >= 18) {
+                    const label = getNoteName(midi);
+                    ctx.font = isRoot ? '700 11px "Google Sans", sans-serif' : '500 10px "Google Sans Text", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = (keyGlowAlphas[i] > 0.3)
+                        ? 'rgba(255, 255, 255, 0.96)'
+                        : (isRoot ? 'rgba(208, 188, 255, 0.85)' : 'rgba(255, 255, 255, 0.45)');
+                    ctx.fillText(label, x + keyW / 2, h - (isFullscreen ? 18 : 34));
+                }
+            }
+        }
+
+        function animate() {
+            wavySliders.forEach(s => s.draw());
+
+            ctx.fillStyle = 'rgba(33, 31, 38, 0.28)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Decay slideEnergy on active touches
+            activeTouches.forEach(t => {
+                t.slideEnergy *= 0.93;
+            });
+
+            if (!showPianoKeys) {
+                // Mode Bebas: Partikel menyebar & tertarik ke semua titik multi-touch
+                const m = ((currentRootMidi % 12) + 2) * 0.18;
+                const n = Math.floor(currentRootMidi / 18) + 1;
+                const pi = Math.PI;
+
+                for (let i = 0; i < PARTICLE_COUNT; i++) {
+                    const p = particles[i];
+                    const nx = (p.x / canvas.width) * 2 - 1;
+                    const ny = (p.y / canvas.height) * 2 - 1;
+                    const wave = Math.sin(m * pi * nx) * Math.cos(n * pi * ny);
+
+                    let fx = 0, fy = 0;
+                    activeTouches.forEach(t => {
+                        const dx = t.x - p.x;
+                        const dy = t.y - p.y;
+                        const distSq = dx * dx + dy * dy;
+                        if (distSq < 25000 && distSq > 1) {
+                            const force = (160 - Math.sqrt(distSq)) * 0.04;
+                            fx += (dx / 160) * force * 2.2;
+                            fy += (dy / 160) * force * 2.2;
+                        }
+                    });
+
+                    p.vx = p.vx * 0.92 + wave * 0.35 + fx + (Math.random() - 0.5) * 0.4;
+                    p.vy = p.vy * 0.92 + wave * 0.35 + fy + (Math.random() - 0.5) * 0.4;
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+
+                    if (p.x < 0) { p.x = 0; p.vx *= -1; }
+                    else if (p.x > canvas.width) { p.x = canvas.width; p.vx *= -1; }
+                    if (p.y < 0) { p.y = 0; p.vy *= -1; }
+                    else if (p.y > canvas.height) { p.y = canvas.height; p.vy *= -1; }
+
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                // Mode Tuts On: Partikel RGB hanya muncul & terfokus DI DALAM tuts yang di-slide vertikal
+                const numKeys = availableMidiNotes.length;
+                const keyW = numKeys > 0 ? canvas.width / numKeys : canvas.width;
+
+                activeTouches.forEach(t => {
+                    if (t.slideEnergy > 0.06) {
+                        const keyX = t.keyIdx * keyW;
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.rect(keyX + 1, 0, Math.max(1, keyW - 2), canvas.height);
+                        ctx.clip();
+
+                        const localCount = Math.floor(38 * t.slideEnergy) + 8;
+                        for (let k = 0; k < localCount; k++) {
+                            const px = keyX + 4 + Math.random() * Math.max(2, keyW - 8);
+                            const spreadY = 90 * t.slideEnergy + 20;
+                            const py = t.y + (Math.random() - 0.5) * spreadY * 2;
+                            const sz = (Math.random() * 4 + 2.5) * Math.min(1.2, t.slideEnergy + 0.3);
+
+                            ctx.globalAlpha = Math.min(1, t.slideEnergy * 1.3);
+                            ctx.fillStyle = particleColors[k % particleColors.length];
+                            ctx.beginPath();
+                            ctx.arc(px, py, sz, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        ctx.restore();
+                    }
+                });
+
+                drawPianoKeysOverlay();
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // --- MULTI-TOUCH & GESTURE ENGINE (Pinch-Out Full View, Pinch-In Exit, Top-Right Swipe Drawer) ---
+        const rawPointers = new Map();
+        let initialPinchDist = null;
+        let swipeStartX = null;
+        let swipeStartY = null;
+        let isEdgeSwipeGesture = false;
+
+        function getTouchDistance(p1, p2) {
+            return Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY);
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            ensureAudioReady();
+            if (!isRunning) toggleSystem();
+            document.getElementById('instructionOverlay')?.classList.add('opacity-0');
+
+            rawPointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+            try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+
+            // 2 Jari: Mulai deteksi Pinch-Out (masuk Full View) atau Pinch-In (keluar Full View)
+            if (rawPointers.size === 2) {
+                const pts = Array.from(rawPointers.values());
+                initialPinchDist = getTouchDistance(pts[0], pts[1]);
+                return;
+            }
+
+            const rect = canvas.getBoundingClientRect();
+            const relX = e.clientX - rect.left;
+            const relY = e.clientY - rect.top;
+
+            // Cek apakah sentuhan dimulai di sudut kanan atas batas kanvas saat Full View
+            if (isFullscreen && rawPointers.size === 1) {
+                const inTopRightZone = (relX >= rect.width - 65) && (relY <= Math.max(130, rect.height * 0.38));
+                if (inTopRightZone) {
+                    isEdgeSwipeGesture = true;
+                    swipeStartX = e.clientX;
+                    swipeStartY = e.clientY;
+                    return;
+                }
+            }
+
+            triggerTouchAudio(e.pointerId, relX, relY, true);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!rawPointers.has(e.pointerId)) return;
+            rawPointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+
+            // Gesture 2 Jari (Pinch-Out / Pinch-In) - Berlaku di Portrait maupun Landscape
+            if (rawPointers.size === 2 && initialPinchDist !== null) {
+                const pts = Array.from(rawPointers.values());
+                const currentDist = getTouchDistance(pts[0], pts[1]);
+                const delta = currentDist - initialPinchDist;
+
+                if (!isFullscreen && delta > 50) {
+                    enterFullscreen();
+                    initialPinchDist = currentDist;
+                } else if (isFullscreen && delta < -50) {
+                    exitFullscreen();
+                    initialPinchDist = currentDist;
+                }
+                return;
+            }
+
+            // Gesture Swipe Kiri dari sudut kanan atas batas kanvas untuk membuka menu
+            if (isEdgeSwipeGesture && swipeStartX !== null) {
+                const dx = e.clientX - swipeStartX;
+                const dy = Math.abs(e.clientY - swipeStartY);
+                if (dx < -40 && dy < 85) {
+                    openDrawer();
+                    isEdgeSwipeGesture = false;
+                    swipeStartX = null;
+                }
+                return;
+            }
+
+            const rect = canvas.getBoundingClientRect();
+            triggerTouchAudio(e.pointerId, e.clientX - rect.left, e.clientY - rect.top, false);
+        });
+
+        const handlePointerRelease = (e) => {
+            rawPointers.delete(e.pointerId);
+            if (rawPointers.size < 2) {
+                initialPinchDist = null;
+            }
+            if (rawPointers.size === 0) {
+                isEdgeSwipeGesture = false;
+                swipeStartX = null;
+            }
+            try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+            releaseTouchAudio(e.pointerId);
+        };
+
+        canvas.addEventListener('pointerup', handlePointerRelease);
+        canvas.addEventListener('pointercancel', handlePointerRelease);
+
+        // Swipe ke kanan di dalam Drawer untuk menutup menu
+        const controlPanelEl = document.getElementById('controlPanel');
+        let drawerSwipeX = null;
+        controlPanelEl.addEventListener('touchstart', (e) => {
+            if (isFullscreen && isDrawerOpen && e.touches.length === 1) {
+                drawerSwipeX = e.touches[0].clientX;
+            }
+        }, { passive: true });
+
+        controlPanelEl.addEventListener('touchmove', (e) => {
+            if (drawerSwipeX !== null && e.touches.length === 1) {
+                const dx = e.touches[0].clientX - drawerSwipeX;
+                if (dx > 55) {
+                    closeDrawer();
+                    drawerSwipeX = null;
+                }
+            }
+        }, { passive: true });
+
+        controlPanelEl.addEventListener('touchend', () => {
+            drawerSwipeX = null;
+        }, { passive: true });
+
+        // --- Sliders Listeners ---
+        document.getElementById('instrumentSlider').addEventListener('input', e => {
+            currentInstrumentIndex = parseInt(e.target.value);
+            document.getElementById('instrumentDisplay').innerText = instruments[currentInstrumentIndex].split(' ')[0];
+            activeTouches.forEach(t => updateTouchVoices(t, true));
+        });
+
+        document.getElementById('baseKeySlider').addEventListener('input', e => {
+            currentBaseKeyIndex = parseInt(e.target.value);
+            document.getElementById('baseKeyDisplay').innerText = noteNames[currentBaseKeyIndex];
+            generateScaleNotes();
+        });
+
+        document.getElementById('scaleSlider').addEventListener('input', e => {
+            currentScaleIndex = parseInt(e.target.value);
+            document.getElementById('scaleDisplay').innerText = musicalScales[currentScaleIndex].name;
+            generateScaleNotes();
+        });
+
+        document.getElementById('chordSlider').addEventListener('input', e => {
+            currentChordIndex = parseInt(e.target.value);
+            document.getElementById('chordDisplayHeader').innerText = chords[currentChordIndex].name;
+            activeTouches.forEach(t => updateTouchVoices(t, false));
+        });
+
+        document.getElementById('octaveZoomSlider').addEventListener('input', e => {
+            octaveCount = parseInt(e.target.value);
+            document.getElementById('octaveZoomDisplay').innerText = `${octaveCount} Oktaf`;
+            generateScaleNotes();
+        });
+
+        document.getElementById('transposeSlider').addEventListener('input', e => {
+            octaveTranspose = parseInt(e.target.value);
+            const prefix = octaveTranspose > 0 ? '+' : '';
+            document.getElementById('transposeDisplay').innerText = `${prefix}${octaveTranspose} Oct`;
+            generateScaleNotes();
+        });
+
+        document.getElementById('bpmSlider').addEventListener('input', e => {
+            metronomeBpm = parseInt(e.target.value);
+            document.getElementById('bpmDisplay').innerText = `${metronomeBpm} BPM`;
+            if (isMetronomeOn) {
+                startMetronomeLoop();
+            }
+        });
+
+        document.getElementById('eqLowSlider').addEventListener('input', e => {
+            eqLowGain = parseInt(e.target.value);
+            const prefix = eqLowGain > 0 ? '+' : '';
+            document.getElementById('eqLowDisplay').innerText = `${prefix}${eqLowGain} dB`;
+            if (eqLowFilter && audioCtx) eqLowFilter.gain.setTargetAtTime(eqLowGain, audioCtx.currentTime, 0.02);
+        });
+
+        document.getElementById('eqMidSlider').addEventListener('input', e => {
+            eqMidGain = parseInt(e.target.value);
+            const prefix = eqMidGain > 0 ? '+' : '';
+            document.getElementById('eqMidDisplay').innerText = `${prefix}${eqMidGain} dB`;
+            if (eqMidFilter && audioCtx) eqMidFilter.gain.setTargetAtTime(eqMidGain, audioCtx.currentTime, 0.02);
+        });
+
+        document.getElementById('eqHighSlider').addEventListener('input', e => {
+            eqHighGain = parseInt(e.target.value);
+            const prefix = eqHighGain > 0 ? '+' : '';
+            document.getElementById('eqHighDisplay').innerText = `${prefix}${eqHighGain} dB`;
+            if (eqHighFilter && audioCtx) eqHighFilter.gain.setTargetAtTime(eqHighGain, audioCtx.currentTime, 0.02);
+        });
+
+        function handleViewportUpdate() {
+            resizeCanvas();
+            wavySliders.forEach(s => s.resize());
+        }
+
+        window.addEventListener('load', () => {
+            initWavySliders();
+            handleViewportUpdate();
+            animate();
+        });
+        window.addEventListener('resize', handleViewportUpdate);
+        window.addEventListener('orientationchange', () => {
+            setTimeout(handleViewportUpdate, 150);
         });
     </script>
 </body>
