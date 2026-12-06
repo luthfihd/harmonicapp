@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Harmonic Visualizer v2.2</title>
     
     <!-- PWA & Mobile Meta Tags -->
@@ -203,26 +203,26 @@
             }
             body:not(.is-fullscreen) .wavy-slider-wrapper,
             body:not(.is-fullscreen) .m3e-wavy-input {
-                height: 18px;
-            }
-            body:not(.is-fullscreen) #canvasSection {
-                border-radius: 16px;
-            }
-        }
-
-        /* Fullscreen Mode Transitions: ZERO Floating Elements */
+        /* Fullscreen Mode Transitions: ZERO Floating Elements & 100% Edge-to-Edge */
         body.is-fullscreen #mainHeader {
             display: none !important;
         }
         body.is-fullscreen #appMainContainer {
             padding: 0 !important;
+            margin: 0 !important;
             gap: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
         }
         body.is-fullscreen #canvasSection {
+            position: fixed !important;
+            inset: 0 !important;
             border-radius: 0 !important;
             border: none !important;
             width: 100vw !important;
-            height: 100dvh !important;
+            height: 100vh !important;
+            margin: 0 !important;
+            padding: 0 !important;
         }
         body.is-fullscreen #canvasAxisLabels {
             display: none !important;
@@ -1416,12 +1416,12 @@
             const isLandscape = window.innerWidth > window.innerHeight;
             const rightEdge = Math.min(window.innerWidth, rect.right);
             if (isLandscape) {
-                // Mode Rotate (Landscape): area swipe lebar di sisi kanan layar
-                return clientX >= rightEdge - 95;
+                // Mode Rotate (Landscape): hanya 48px di tepi paling kanan agar tuts tertinggi tetap responsif instan
+                return clientX >= rightEdge - 48;
             }
             // Mode Normal (Portrait): sudut kanan atas kanvas
             const relY = clientY - rect.top;
-            return (clientX >= rightEdge - 75) && (relY <= Math.max(140, rect.height * 0.38));
+            return (clientX >= rightEdge - 60) && (relY <= Math.max(130, rect.height * 0.35));
         }
 
         function onTouchOrMouseDown(id, clientX, clientY) {
@@ -1433,18 +1433,17 @@
             const relX = clientX - rect.left;
             const relY = clientY - rect.top;
 
-            // Cek jika jari pertama menyentuh zona swipe buka panel di mode Full View
-            if (isFullscreen && !isDrawerOpen && rawPointers.size === 0 && isSwipeOpenZone(clientX, clientY, rect)) {
+            // Tandai kandidat swipe jika menyentuh tepi kanan di mode Full View, tapi TETAP bunyikan nada secara instan
+            const isEdgeSwipe = isFullscreen && !isDrawerOpen && rawPointers.size === 0 && isSwipeOpenZone(clientX, clientY, rect);
+            if (isEdgeSwipe) {
                 swipePointerId = id;
                 swipeStartX = clientX;
                 swipeStartY = clientY;
-                rawPointers.set(id, { clientX, clientY, isSwipeCandidate: true });
-                return;
             }
 
-            rawPointers.set(id, { clientX, clientY, isSwipeCandidate: false });
+            rawPointers.set(id, { clientX, clientY, isSwipeCandidate: isEdgeSwipe });
 
-            // Selalu mainkan nada untuk SETIAP jari (Multi-finger piano style!)
+            // Selalu mainkan nada secara instan tanpa delay untuk SETIAP tuts termasuk nada tertinggi!
             triggerTouchAudio(id, relX, relY, true);
 
             // Catat jarak awal jika 2 jari menyentuh layar untuk deteksi pinch-in/out
@@ -1465,13 +1464,14 @@
             if (ptr.isSwipeCandidate && swipePointerId === id && swipeStartX !== null) {
                 const dx = clientX - swipeStartX;
                 const dy = Math.abs(clientY - swipeStartY);
-                if (dx < -35 && dy < 120) {
+                if (dx < -38 && dy < 110) {
                     openDrawer();
+                    releaseTouchAudio(id);
                     ptr.isSwipeCandidate = false;
                     swipePointerId = null;
                     swipeStartX = null;
+                    return;
                 }
-                return;
             }
 
             // 2. Deteksi Pinch-Out (masuk Full View) / Pinch-In (keluar Full View) saat 2 jari melebar/menyempit jauh
@@ -1500,16 +1500,9 @@
         }
 
         function onTouchOrMouseUp(id) {
-            const ptr = rawPointers.get(id);
             rawPointers.delete(id);
 
             if (swipePointerId === id) {
-                // Jika hanya tap singkat di tepi kanan tanpa swipe, bunyikan nada tuts di posisi tersebut
-                if (ptr && ptr.isSwipeCandidate && swipeStartX !== null) {
-                    const rect = canvas.getBoundingClientRect();
-                    triggerTouchAudio(id, swipeStartX - rect.left, swipeStartY - rect.top, true);
-                    setTimeout(() => releaseTouchAudio(id), 140);
-                }
                 swipePointerId = null;
                 swipeStartX = null;
             }
