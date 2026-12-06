@@ -772,7 +772,10 @@
         document.getElementById('drawerLooperBtn')?.addEventListener('click', toggleLooper);
 
         // --- Fullscreen & Drawer Controls ---
-        function enterFullscreen() {
+        let manualFullscreen = false;
+
+        function enterFullscreen(isManual = true) {
+            if (isManual) manualFullscreen = true;
             if (isFullscreen) return;
             isFullscreen = true;
             document.body.classList.add('is-fullscreen');
@@ -782,7 +785,8 @@
             setTimeout(handleViewportUpdate, 120);
         }
 
-        function exitFullscreen() {
+        function exitFullscreen(isManual = true) {
+            if (isManual) manualFullscreen = false;
             if (!isFullscreen) return;
             isFullscreen = false;
             closeDrawer();
@@ -791,6 +795,15 @@
             document.getElementById('drawerHeader')?.classList.remove('flex');
             document.getElementById('drawerFooterHint')?.classList.add('hidden');
             setTimeout(handleViewportUpdate, 120);
+        }
+
+        function checkAutoLandscapeFullscreen() {
+            const isLandscape = window.innerWidth > window.innerHeight;
+            if (isLandscape) {
+                enterFullscreen(false);
+            } else if (!manualFullscreen) {
+                exitFullscreen(false);
+            }
         }
 
         function openDrawer() {
@@ -807,10 +820,10 @@
             document.getElementById('drawerBackdrop')?.classList.add('hidden');
         }
 
-        document.getElementById('exitFullscreenBtn')?.addEventListener('click', exitFullscreen);
+        document.getElementById('exitFullscreenBtn')?.addEventListener('click', () => exitFullscreen(true));
         document.getElementById('drawerBackdrop')?.addEventListener('click', closeDrawer);
 
-        // --- Web Audio Unlock & EQ Chain ---
+        // --- Audio Engine & 3-Band EQ ---
         function ensureAudioReady() {
             if (!audioCtx) {
                 const AudioClass = window.AudioContext || window.webkitAudioContext;
@@ -823,13 +836,13 @@
 
                 eqMidFilter = audioCtx.createBiquadFilter();
                 eqMidFilter.type = 'peaking';
-                eqMidFilter.frequency.setValueAtTime(1100, audioCtx.currentTime);
-                eqMidFilter.Q.setValueAtTime(1.1, audioCtx.currentTime);
+                eqMidFilter.frequency.setValueAtTime(1200, audioCtx.currentTime);
+                eqMidFilter.Q.setValueAtTime(1.0, audioCtx.currentTime);
                 eqMidFilter.gain.setValueAtTime(eqMidGain, audioCtx.currentTime);
 
                 eqHighFilter = audioCtx.createBiquadFilter();
                 eqHighFilter.type = 'highshelf';
-                eqHighFilter.frequency.setValueAtTime(3800, audioCtx.currentTime);
+                eqHighFilter.frequency.setValueAtTime(4200, audioCtx.currentTime);
                 eqHighFilter.gain.setValueAtTime(eqHighGain, audioCtx.currentTime);
 
                 masterGain = audioCtx.createGain();
@@ -864,17 +877,17 @@
             osc.connect(filter);
             subOsc.connect(filter);
             filter.connect(gainNode);
-            gainNode.connect(eqLowFilter);
+            gainNode.connect(eqLowFilter || masterGain);
+
             osc.start();
             subOsc.start();
-
             return { osc, subOsc, filter, gainNode };
         }
 
-        function disposeTouchVoices(touchObj) {
-            if (!touchObj || !touchObj.voices) return;
-            const now = audioCtx ? audioCtx.currentTime : 0;
-            touchObj.voices.forEach(v => {
+        function disposeTouchVoices(tObj) {
+            if (!tObj || !tObj.voices || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            tObj.voices.forEach(v => {
                 try {
                     v.gainNode.gain.cancelScheduledValues(now);
                     v.gainNode.gain.setTargetAtTime(0, now, 0.045);
@@ -888,46 +901,40 @@
                     }, 160);
                 } catch (e) {}
             });
-            touchObj.voices = [];
+            tObj.voices = [];
         }
 
-        function updateTouchVoices(touchObj, isNewNote) {
-            if (!audioCtx || !touchObj) return;
+        function updateTouchVoices(tObj, noteOrInstChanged) {
+            if (!audioCtx || !tObj) return;
             const chord = chords[currentChordIndex];
-            const targetNotes = chord.intervals.map(inv => touchObj.rootMidi + inv);
+            const targetNotes = chord.intervals.map(inv => tObj.rootMidi + inv);
             const freqs = targetNotes.map(getFreqFromMidi);
             primaryFreq = freqs[0];
-            currentRootMidi = touchObj.rootMidi;
 
-            document.getElementById('noteDisplay').innerText = getNoteName(touchObj.rootMidi);
+            document.getElementById('noteDisplay').innerText = getNoteName(tObj.rootMidi);
             document.getElementById('freqDisplay').innerText = Math.round(primaryFreq) + ' Hz';
 
-            while (touchObj.voices.length < targetNotes.length) {
-                touchObj.voices.push(createVoice());
+            while (tObj.voices.length < targetNotes.length) {
+                tObj.voices.push(createVoice());
             }
-            while (touchObj.voices.length > targetNotes.length) {
-                const v = touchObj.voices.pop();
+            while (tObj.voices.length > targetNotes.length) {
+                const v = tObj.voices.pop();
                 v.gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
                 setTimeout(() => {
-                    try {
-                        v.osc.stop();
-                        v.subOsc.stop();
-                        v.osc.disconnect();
-                        v.subOsc.disconnect();
-                    } catch (e) {}
+                    try { v.osc.stop(); v.subOsc.stop(); v.osc.disconnect(); v.subOsc.disconnect(); } catch (e) {}
                 }, 150);
             }
 
-            const polyScale = 1 / Math.sqrt(Math.max(1, activeTouches.size));
+            const polyScale = 1 / Math.max(1, Math.sqrt(activeTouches.size));
             const targetVol = (0.72 / targetNotes.length) * polyScale;
             const now = audioCtx.currentTime;
 
-            touchObj.voices.forEach((v, i) => {
+            tObj.voices.forEach((v, i) => {
                 const f = freqs[i];
-                v.osc.frequency.setTargetAtTime(f, now, 0.02);
+                v.osc.frequency.setTargetAtTime(f, now, 0.018);
 
                 if (currentInstrumentIndex === 0) {
-                    // --- INSTRUMEN 0: BIOLA GESEK (VIBRATO) ---
+                    // Biola Gesek dengan Vibrato
                     v.osc.type = 'sawtooth';
                     v.subOsc.type = 'sine';
                     const vibrato = Math.sin(now * 5.5 * Math.PI * 2) * (f * 0.015);
@@ -935,96 +942,100 @@
                     v.subOsc.frequency.setTargetAtTime(f * 0.5, now, 0.02);
 
                     v.filter.type = 'lowpass';
-                    const violinCutoff = Math.min(6500, Math.max(400, f * (1.8 + touchObj.yExpr * 3.5)));
+                    const violinCutoff = Math.min(6500, Math.max(400, f * (1.8 + tObj.yExpr * 3.5)));
                     v.filter.frequency.setTargetAtTime(violinCutoff, now, 0.04);
-                    v.gainNode.gain.setTargetAtTime(targetVol * 0.85, now, 0.05);
+                    v.gainNode.gain.setTargetAtTime(targetVol * 0.85, now, 0.045);
 
                 } else if (currentInstrumentIndex === 1) {
-                    // --- INSTRUMEN 1: KALIMBA ---
+                    // Kalimba
                     v.osc.type = 'sine';
                     v.subOsc.type = 'sine';
                     v.subOsc.frequency.setTargetAtTime(f * 2.76, now, 0.005);
                     v.filter.type = 'lowpass';
 
-                    if (isNewNote) {
+                    if (noteOrInstChanged) {
                         v.gainNode.gain.cancelScheduledValues(now);
-                        v.gainNode.gain.setTargetAtTime(targetVol * 2.0, now, 0.005);
+                        v.gainNode.gain.setTargetAtTime(targetVol * 1.9, now, 0.005);
                         v.gainNode.gain.exponentialRampToValueAtTime(targetVol * 0.35, now + 0.1);
                         v.gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
 
-                        const kalimbaCutoff = Math.min(8000, Math.max(800, f * (4.5 + touchObj.yExpr * 3)));
+                        const kalimbaCutoff = Math.min(8000, Math.max(800, f * (4.5 + tObj.yExpr * 3)));
                         v.filter.frequency.cancelScheduledValues(now);
                         v.filter.frequency.setTargetAtTime(kalimbaCutoff, now, 0.01);
                     }
-
                 } else {
-                    // --- INSTRUMEN 2: SAXOPHONE (PORTAMENTO LEGATO) ---
+                    // Saxophone Legato
                     v.osc.type = 'sawtooth';
                     v.subOsc.type = 'square';
                     v.subOsc.frequency.setTargetAtTime(f * 1.003, now, 0.01);
                     v.filter.type = 'lowpass';
 
-                    const saxBaseCutoff = Math.min(7000, f * (2.8 + touchObj.yExpr * 4.5));
+                    const saxBaseCutoff = Math.min(7000, f * (2.8 + tObj.yExpr * 4.5));
                     v.gainNode.gain.setTargetAtTime(targetVol * 0.9, now, 0.02);
                     v.filter.frequency.setTargetAtTime(saxBaseCutoff, now, 0.025);
                 }
             });
         }
 
-        function triggerTouchAudio(touchId, x, y, isStart, isFromLoop = false) {
-            const rect = canvas.getBoundingClientRect();
-            const w = Math.max(1, rect.width);
-            const h = Math.max(1, rect.height);
-
-            const xPercent = Math.max(0, Math.min(0.9999, x / w));
-            const keyIdx = Math.floor(xPercent * availableMidiNotes.length);
-            const rootMidi = availableMidiNotes[keyIdx] || 60;
-            const yExpr = 1 - Math.max(0, Math.min(1, y / h));
+        function triggerTouchAudio(touchId, relX, relY, isStart = false, isFromLoop = false) {
+            if (!audioCtx || availableMidiNotes.length === 0) return;
 
             if (!isFromLoop && looperState === 'recording') {
                 loopEvents.push({
                     id: touchId,
                     type: isStart ? 'start' : 'move',
-                    t: performance.now() - loopRecordStartTime,
-                    x, y
+                    x: relX,
+                    y: relY,
+                    t: performance.now() - loopRecordStartTime
                 });
             }
 
+            const rect = canvas.getBoundingClientRect();
+            const width = Math.max(1, rect.width);
+            const height = Math.max(1, rect.height);
+
+            const xPercent = Math.max(0, Math.min(0.9999, relX / width));
+            const keyIdx = Math.floor(xPercent * availableMidiNotes.length);
+            const rootMidi = availableMidiNotes[keyIdx];
+            const yExpr = 1 - Math.max(0, Math.min(1, relY / height));
+
+            currentRootMidi = rootMidi;
+
             let tObj = activeTouches.get(touchId);
             if (!tObj) {
-                if (activeTouches.size >= MAX_POLY_VOICES) return;
+                if (activeTouches.size >= MAX_POLY_VOICES) {
+                    const oldestKey = activeTouches.keys().next().value;
+                    disposeTouchVoices(activeTouches.get(oldestKey));
+                    activeTouches.delete(oldestKey);
+                }
                 tObj = {
                     keyIdx,
                     rootMidi,
                     yExpr,
-                    x,
-                    y,
-                    lastY: y,
+                    x: relX,
+                    y: relY,
+                    lastY: relY,
                     slideEnergy: 0,
                     voices: []
                 };
                 activeTouches.set(touchId, tObj);
-                if (keyGlowAlphas[keyIdx] !== undefined) keyGlowAlphas[keyIdx] = 1.0;
+                if (keyIdx < keyGlowAlphas.length) keyGlowAlphas[keyIdx] = 1.0;
                 updateTouchVoices(tObj, true);
             } else {
-                const keyChanged = tObj.keyIdx !== keyIdx;
-                const dy = Math.abs(y - tObj.lastY);
+                const dy = Math.abs(relY - tObj.lastY);
                 if (dy > 1.5) {
-                    tObj.slideEnergy = Math.min(1, tObj.slideEnergy + dy * 0.018);
+                    tObj.slideEnergy = Math.min(1.0, tObj.slideEnergy + dy * 0.025);
                 }
-                tObj.lastY = y;
-                tObj.x = x;
-                tObj.y = y;
+                const noteChanged = (tObj.rootMidi !== rootMidi);
+                tObj.keyIdx = keyIdx;
+                tObj.rootMidi = rootMidi;
                 tObj.yExpr = yExpr;
+                tObj.x = relX;
+                tObj.y = relY;
+                tObj.lastY = relY;
 
-                if (keyChanged) {
-                    tObj.keyIdx = keyIdx;
-                    tObj.rootMidi = rootMidi;
-                    if (keyGlowAlphas[keyIdx] !== undefined) keyGlowAlphas[keyIdx] = 1.0;
-                    updateTouchVoices(tObj, true);
-                } else {
-                    updateTouchVoices(tObj, false);
-                }
+                if (keyIdx < keyGlowAlphas.length) keyGlowAlphas[keyIdx] = 1.0;
+                updateTouchVoices(tObj, noteChanged);
             }
         }
 
@@ -1357,32 +1368,29 @@
                     ctx.fill();
                 }
             } else {
-                // Mode Tuts On: Partikel RGB hanya muncul & terfokus DI DALAM tuts yang di-slide vertikal
+                // Mode Tuts On: Titik pusat partikel di tuts yang aktif, percikan RGB bebas memancar keluar
                 const numKeys = availableMidiNotes.length;
                 const keyW = numKeys > 0 ? canvas.width / numKeys : canvas.width;
 
                 activeTouches.forEach(t => {
                     if (t.slideEnergy > 0.06) {
-                        const keyX = t.keyIdx * keyW;
-                        ctx.save();
-                        ctx.beginPath();
-                        ctx.rect(keyX + 1, 0, Math.max(1, keyW - 2), canvas.height);
-                        ctx.clip();
-
-                        const localCount = Math.floor(38 * t.slideEnergy) + 8;
+                        const keyCenterX = (t.keyIdx + 0.5) * keyW;
+                        const localCount = Math.floor(42 * t.slideEnergy) + 10;
                         for (let k = 0; k < localCount; k++) {
-                            const px = keyX + 4 + Math.random() * Math.max(2, keyW - 8);
-                            const spreadY = 90 * t.slideEnergy + 20;
-                            const py = t.y + (Math.random() - 0.5) * spreadY * 2;
-                            const sz = (Math.random() * 4 + 2.5) * Math.min(1.2, t.slideEnergy + 0.3);
+                            const angle = Math.random() * Math.PI * 2;
+                            const radius = Math.random() * (130 * t.slideEnergy + 24);
+                            const px = keyCenterX + Math.cos(angle) * radius;
+                            const py = t.y + Math.sin(angle) * radius;
+                            const sz = (Math.random() * 4.5 + 2.5) * Math.min(1.25, t.slideEnergy + 0.35);
 
+                            ctx.save();
                             ctx.globalAlpha = Math.min(1, t.slideEnergy * 1.3);
                             ctx.fillStyle = particleColors[k % particleColors.length];
                             ctx.beginPath();
                             ctx.arc(px, py, sz, 0, Math.PI * 2);
                             ctx.fill();
+                            ctx.restore();
                         }
-                        ctx.restore();
                     }
                 });
 
@@ -1392,7 +1400,7 @@
             requestAnimationFrame(animate);
         }
 
-        // --- MULTI-TOUCH & GESTURE ENGINE (Pinch-Out Full View, Pinch-In Exit, Top-Right Swipe Drawer) ---
+        // --- MULTI-TOUCH & GESTURE ENGINE (Touch Native + Mouse Fallback) ---
         const rawPointers = new Map();
         let initialPinchDist = null;
         let swipeStartX = null;
@@ -1403,15 +1411,23 @@
             return Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY);
         }
 
-        canvas.addEventListener('pointerdown', (e) => {
+        function isSwipeOpenZone(relX, relY, rect) {
+            const isLandscape = window.innerWidth > window.innerHeight;
+            if (isLandscape) {
+                // Di mode rotate (landscape), titik swipe di seluruh tepi kanan kanvas
+                return relX >= rect.width - 75;
+            }
+            // Di mode portrait, di sudut kanan atas kanvas
+            return (relX >= rect.width - 65) && (relY <= Math.max(130, rect.height * 0.38));
+        }
+
+        function onTouchOrMouseDown(id, clientX, clientY) {
             ensureAudioReady();
             if (!isRunning) toggleSystem();
             document.getElementById('instructionOverlay')?.classList.add('opacity-0');
 
-            rawPointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
-            try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+            rawPointers.set(id, { clientX, clientY });
 
-            // 2 Jari: Mulai deteksi Pinch-Out (masuk Full View) atau Pinch-In (keluar Full View)
             if (rawPointers.size === 2) {
                 const pts = Array.from(rawPointers.values());
                 initialPinchDist = getTouchDistance(pts[0], pts[1]);
@@ -1419,48 +1435,42 @@
             }
 
             const rect = canvas.getBoundingClientRect();
-            const relX = e.clientX - rect.left;
-            const relY = e.clientY - rect.top;
+            const relX = clientX - rect.left;
+            const relY = clientY - rect.top;
 
-            // Cek apakah sentuhan dimulai di sudut kanan atas batas kanvas saat Full View
-            if (isFullscreen && rawPointers.size === 1) {
-                const inTopRightZone = (relX >= rect.width - 65) && (relY <= Math.max(130, rect.height * 0.38));
-                if (inTopRightZone) {
-                    isEdgeSwipeGesture = true;
-                    swipeStartX = e.clientX;
-                    swipeStartY = e.clientY;
-                    return;
-                }
+            if (isFullscreen && rawPointers.size === 1 && isSwipeOpenZone(relX, relY, rect)) {
+                isEdgeSwipeGesture = true;
+                swipeStartX = clientX;
+                swipeStartY = clientY;
+                return;
             }
 
-            triggerTouchAudio(e.pointerId, relX, relY, true);
-        });
+            triggerTouchAudio(id, relX, relY, true);
+        }
 
-        canvas.addEventListener('pointermove', (e) => {
-            if (!rawPointers.has(e.pointerId)) return;
-            rawPointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+        function onTouchOrMouseMove(id, clientX, clientY) {
+            if (!rawPointers.has(id)) return;
+            rawPointers.set(id, { clientX, clientY });
 
-            // Gesture 2 Jari (Pinch-Out / Pinch-In) - Berlaku di Portrait maupun Landscape
             if (rawPointers.size === 2 && initialPinchDist !== null) {
                 const pts = Array.from(rawPointers.values());
                 const currentDist = getTouchDistance(pts[0], pts[1]);
                 const delta = currentDist - initialPinchDist;
 
                 if (!isFullscreen && delta > 50) {
-                    enterFullscreen();
+                    enterFullscreen(true);
                     initialPinchDist = currentDist;
                 } else if (isFullscreen && delta < -50) {
-                    exitFullscreen();
+                    exitFullscreen(true);
                     initialPinchDist = currentDist;
                 }
                 return;
             }
 
-            // Gesture Swipe Kiri dari sudut kanan atas batas kanvas untuk membuka menu
             if (isEdgeSwipeGesture && swipeStartX !== null) {
-                const dx = e.clientX - swipeStartX;
-                const dy = Math.abs(e.clientY - swipeStartY);
-                if (dx < -40 && dy < 85) {
+                const dx = clientX - swipeStartX;
+                const dy = Math.abs(clientY - swipeStartY);
+                if (dx < -40 && dy < 100) {
                     openDrawer();
                     isEdgeSwipeGesture = false;
                     swipeStartX = null;
@@ -1469,11 +1479,11 @@
             }
 
             const rect = canvas.getBoundingClientRect();
-            triggerTouchAudio(e.pointerId, e.clientX - rect.left, e.clientY - rect.top, false);
-        });
+            triggerTouchAudio(id, clientX - rect.left, clientY - rect.top, false);
+        }
 
-        const handlePointerRelease = (e) => {
-            rawPointers.delete(e.pointerId);
+        function onTouchOrMouseUp(id) {
+            rawPointers.delete(id);
             if (rawPointers.size < 2) {
                 initialPinchDist = null;
             }
@@ -1481,12 +1491,51 @@
                 isEdgeSwipeGesture = false;
                 swipeStartX = null;
             }
-            try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
-            releaseTouchAudio(e.pointerId);
-        };
+            releaseTouchAudio(id);
+        }
 
-        canvas.addEventListener('pointerup', handlePointerRelease);
-        canvas.addEventListener('pointercancel', handlePointerRelease);
+        // Native Multi-Touch Listeners (Mendukung banyak jari secara simultan di iOS/Android)
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                onTouchOrMouseDown(`t_${t.identifier}`, t.clientX, t.clientY);
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                onTouchOrMouseMove(`t_${t.identifier}`, t.clientX, t.clientY);
+            }
+        }, { passive: false });
+
+        const handleNativeTouchEnd = (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                onTouchOrMouseUp(`t_${t.identifier}`);
+            }
+        };
+        canvas.addEventListener('touchend', handleNativeTouchEnd, { passive: false });
+        canvas.addEventListener('touchcancel', handleNativeTouchEnd, { passive: false });
+
+        // Mouse fallback untuk Desktop
+        let isMouseDown = false;
+        canvas.addEventListener('mousedown', (e) => {
+            isMouseDown = true;
+            onTouchOrMouseDown('mouse_0', e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (isMouseDown) onTouchOrMouseMove('mouse_0', e.clientX, e.clientY);
+        });
+        window.addEventListener('mouseup', () => {
+            if (isMouseDown) {
+                isMouseDown = false;
+                onTouchOrMouseUp('mouse_0');
+            }
+        });
 
         // Swipe ke kanan di dalam Drawer untuk menutup menu
         const controlPanelEl = document.getElementById('controlPanel');
@@ -1585,12 +1634,19 @@
 
         window.addEventListener('load', () => {
             initWavySliders();
+            checkAutoLandscapeFullscreen();
             handleViewportUpdate();
             animate();
         });
-        window.addEventListener('resize', handleViewportUpdate);
+        window.addEventListener('resize', () => {
+            checkAutoLandscapeFullscreen();
+            handleViewportUpdate();
+        });
         window.addEventListener('orientationchange', () => {
-            setTimeout(handleViewportUpdate, 150);
+            setTimeout(() => {
+                checkAutoLandscapeFullscreen();
+                handleViewportUpdate();
+            }, 150);
         });
     </script>
 </body>
