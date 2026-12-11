@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Harmonic Visualizer v2.2</title>
+    <title>Harmonic Visualizer v2.3</title>
     
     <!-- PWA & Mobile Meta Tags -->
     <meta name="theme-color" content="#141218">
@@ -587,6 +587,11 @@
         let eqLowFilter = null, eqMidFilter = null, eqHighFilter = null;
         let mediaRecorder = null, audioChunks = [], isRecording = false, streamDestination = null;
 
+        // MIDI Recording State
+        let midiRecordEvents = [];
+        let midiRecordStartTime = 0;
+        const activeRecordedMidiNotes = new Map(); // touchId -> number[] (MIDI notes)
+
         function generateScaleNotes() {
             availableMidiNotes = [];
             const scale = musicalScales[currentScaleIndex].intervals;
@@ -651,17 +656,18 @@
             const clickGain = audioCtx.createGain();
             const isDownbeat = (metroBeatCount % 4 === 0);
 
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(isDownbeat ? 1100 : 800, now);
-            osc.frequency.exponentialRampToValueAtTime(120, now + 0.045);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(isDownbeat ? 1500 : 1050, now);
+            osc.frequency.exponentialRampToValueAtTime(220, now + 0.045);
 
-            clickGain.gain.setValueAtTime(isDownbeat ? 0.35 : 0.2, now);
-            clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            // Volume tinggi & langsung ke destination agar jelas dan tidak tertimpa suara instrumen
+            clickGain.gain.setValueAtTime(isDownbeat ? 0.95 : 0.72, now);
+            clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
 
             osc.connect(clickGain);
-            clickGain.connect(masterGain);
+            clickGain.connect(audioCtx.destination);
             osc.start(now);
-            osc.stop(now + 0.055);
+            osc.stop(now + 0.065);
             metroBeatCount++;
         }
 
@@ -944,6 +950,11 @@
             const targetVol = (0.72 / targetNotes.length) * polyScale;
             const now = audioCtx.currentTime;
 
+            // Rekam perubahan nada ke log MIDI jika sedang merekam
+            if (isRecording && tObj.touchId !== undefined) {
+                recordMidiVoiceChange(tObj.touchId, targetNotes);
+            }
+
             tObj.voices.forEach((v, i) => {
                 const f = freqs[i];
                 v.osc.frequency.setTargetAtTime(f, now, 0.018);
@@ -1020,10 +1031,12 @@
             if (!tObj) {
                 if (activeTouches.size >= MAX_POLY_VOICES) {
                     const oldestKey = activeTouches.keys().next().value;
+                    if (isRecording) releaseRecordedMidiVoice(oldestKey);
                     disposeTouchVoices(activeTouches.get(oldestKey));
                     activeTouches.delete(oldestKey);
                 }
                 tObj = {
+                    touchId,
                     keyIdx,
                     rootMidi,
                     yExpr,
@@ -1062,11 +1075,118 @@
                     t: performance.now() - loopRecordStartTime
                 });
             }
+            if (isRecording) {
+                releaseRecordedMidiVoice(touchId);
+            }
             const tObj = activeTouches.get(touchId);
             if (tObj) {
                 disposeTouchVoices(tObj);
                 activeTouches.delete(touchId);
             }
+        }
+
+        // --- Standard MIDI File (.mid) Recorder & Builder ---
+        function recordMidiVoiceChange(touchId, newNotes) {
+            const prevNotes = activeRecordedMidiNotes.get(touchId) || [];
+            const same = prevNotes.length === newNotes.length && prevNotes.every((n, idx) => n === newNotes[idx]);
+            if (same) return;
+
+            const tMs = Math.max(0, performance.now() - midiRecordStartTime);
+            prevNotes.forEach(note => {
+                midiRecordEvents.push({ timeMs: tMs, type: 'off', note: Math.max(0, Math.min(127, note)) });
+            });
+            newNotes.forEach(note => {
+                midiRecordEvents.push({ timeMs: tMs, type: 'on', note: Math.max(0, Math.min(127, note)), velocity: 100 });
+            });
+            activeRecordedMidiNotes.set(touchId, [...newNotes]);
+        }
+
+        function releaseRecordedMidiVoice(touchId) {
+            const prevNotes = activeRecordedMidiNotes.get(touchId);
+            if (!prevNotes) return;
+            const tMs = Math.max(0, performance.now() - midiRecordStartTime);
+            prevNotes.forEach(note => {
+                midiRecordEvents.push({ timeMs: tMs, type: 'off', note: Math.max(0, Math.min(127, note)) });
+            });
+            activeRecordedMidiNotes.delete(touchId);
+        }
+
+        function encodeVarLen(value) {
+            let buffer = value & 0x7F;
+            const bytes = [];
+            while ((value >>= 7) > 0) {
+                buffer <<= 8;
+                buffer |= ((value & 0x7F) | 0x80);
+            }
+            while (true) {
+                bytes.push(buffer & 0xFF);
+                if (buffer & 0x80) buffer >>= 8;
+                else break;
+            }
+            return bytes;
+        }
+
+        function buildAndDownloadMidi(filename) {
+            // Tutup semua nada yang masih aktif saat tombol Stop ditekan
+            Array.from(activeRecordedMidiNotes.keys()).forEach(id => releaseRecordedMidiVoice(id));
+
+            const ticksPerQuarter = 480;
+            const bpm = metronomeBpm || 120;
+            const microsecondsPerQuarter = Math.round(60000000 / bpm);
+            const msPerTick = (microsecondsPerQuarter / 1000) / ticksPerQuarter;
+
+            const sorted = [...midiRecordEvents].sort((a, b) => a.timeMs - b.timeMs);
+            const trackBytes = [];
+
+            // Set Tempo Meta Event (FF 51 03 tt tt tt)
+            trackBytes.push(0x00, 0xFF, 0x51, 0x03,
+                (microsecondsPerQuarter >> 16) & 0xFF,
+                (microsecondsPerQuarter >> 8) & 0xFF,
+                microsecondsPerQuarter & 0xFF
+            );
+
+            // Program Change sesuai instrumen aktif (40: Violin, 108: Kalimba, 65: Alto Sax)
+            const gmPrograms = [40, 108, 65];
+            trackBytes.push(0x00, 0xC0, gmPrograms[currentInstrumentIndex] || 0);
+
+            let lastTick = 0;
+            sorted.forEach(ev => {
+                const currentTick = Math.round(ev.timeMs / msPerTick);
+                const delta = Math.max(0, currentTick - lastTick);
+                lastTick = currentTick;
+
+                trackBytes.push(...encodeVarLen(delta));
+                if (ev.type === 'on') {
+                    trackBytes.push(0x90, ev.note & 0x7F, (ev.velocity || 100) & 0x7F);
+                } else {
+                    trackBytes.push(0x80, ev.note & 0x7F, 0x00);
+                }
+            });
+
+            // End of Track Meta Event (FF 2F 00)
+            trackBytes.push(0x00, 0xFF, 0x2F, 0x00);
+
+            const trackLen = trackBytes.length;
+            const headerBytes = [
+                0x4D, 0x54, 0x68, 0x64, // "MThd"
+                0x00, 0x00, 0x00, 0x06, // Header length = 6
+                0x00, 0x00,             // Format 0 (single track)
+                0x00, 0x01,             // 1 track
+                (ticksPerQuarter >> 8) & 0xFF,
+                ticksPerQuarter & 0xFF,
+                0x4D, 0x54, 0x72, 0x6B, // "MTrk"
+                (trackLen >> 24) & 0xFF,
+                (trackLen >> 16) & 0xFF,
+                (trackLen >> 8) & 0xFF,
+                trackLen & 0xFF
+            ];
+
+            const midiFileData = new Uint8Array([...headerBytes, ...trackBytes]);
+            const blob = new Blob([midiFileData], { type: 'audio/midi' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            a.click();
         }
 
         function toggleSystem() {
@@ -1112,14 +1232,31 @@
                     mediaRecorder = new MediaRecorder(streamDestination.stream);
                     mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
                     mediaRecorder.onstop = () => {
+                        const stamp = Date.now();
                         const blob = new Blob(audioChunks, { type: 'audio/mp3' });
                         const a = document.createElement('a');
                         a.href = URL.createObjectURL(blob);
-                        a.download = `Harmonic_M3E_${Date.now()}.mp3`;
+                        a.download = `Harmonic_M3E_${stamp}.mp3`;
                         a.click();
+
+                        // Ekspor juga file Standard MIDI (.mid) untuk DAW (BandLab, Studio One, dll)
+                        setTimeout(() => {
+                            buildAndDownloadMidi(`Harmonic_M3E_${stamp}.mid`);
+                        }, 250);
                     };
                 }
                 audioChunks = [];
+                midiRecordEvents = [];
+                activeRecordedMidiNotes.clear();
+                midiRecordStartTime = performance.now();
+
+                // Catat nada yang mungkin sudah sedang ditekan saat mulai merekam
+                activeTouches.forEach((tObj, tId) => {
+                    const chord = chords[currentChordIndex];
+                    const targetNotes = chord.intervals.map(inv => tObj.rootMidi + inv);
+                    recordMidiVoiceChange(tId, targetNotes);
+                });
+
                 mediaRecorder.start();
                 isRecording = true;
                 if (icon) icon.innerText = 'stop_circle';
